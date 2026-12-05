@@ -19,7 +19,7 @@ export function vinLookupPageTemplate(siteUrl: string, affiliateCtaHtml?: string
             placeholder="Enter 17-character VIN"
             maxlength="17"
             minlength="17"
-            pattern="[A-HJ-NPR-Z0-9]{17}"
+            pattern="[A-HJ-NPR-Za-hj-npr-z0-9]{17}"
             required
             autocomplete="off"
             style="text-transform: uppercase;"
@@ -43,17 +43,17 @@ export function vinLookupPageTemplate(siteUrl: string, affiliateCtaHtml?: string
 
     <section style="margin-bottom: var(--space-16);">
       <h2 class="rr-label" style="margin-bottom: var(--space-6);">Sample VINs</h2>
-      <div class="rr-grid rr-grid--years">
-        <button type="button" class="rr-card rr-card--year rr-card--clickable" data-vin="5TDZK3EH5CS044883" onclick="document.getElementById('vin-input').value=this.dataset.vin">
-          <div class="rr-card__title">5TDZK3EH5CS044883</div>
-          <div class="rr-card__meta">2012 Toyota Sienna</div>
+      <div class="rr-grid rr-grid--models">
+        <button type="button" class="rr-card rr-card--year rr-card--vin rr-card--clickable" data-vin="5TDZK3EH1CS044883" onclick="document.getElementById('vin-input').value=this.dataset.vin">
+          <div class="rr-card__title">5TDZK3EH1CS044883</div>
+          <div class="rr-card__meta">2012 Toyota Highlander</div>
         </button>
-        <button type="button" class="rr-card rr-card--year rr-card--clickable" data-vin="1FA6P8TH4F5410015" onclick="document.getElementById('vin-input').value=this.dataset.vin">
-          <div class="rr-card__title">1FA6P8TH4F5410015</div>
+        <button type="button" class="rr-card rr-card--year rr-card--vin rr-card--clickable" data-vin="1FA6P8TH2F5410015" onclick="document.getElementById('vin-input').value=this.dataset.vin">
+          <div class="rr-card__title">1FA6P8TH2F5410015</div>
           <div class="rr-card__meta">2015 Ford Mustang</div>
         </button>
-        <button type="button" class="rr-card rr-card--year rr-card--clickable" data-vin="3VW2K7AJ7FM200000" onclick="document.getElementById('vin-input').value=this.dataset.vin">
-          <div class="rr-card__title">3VW2K7AJ7FM200000</div>
+        <button type="button" class="rr-card rr-card--year rr-card--vin rr-card--clickable" data-vin="3VW2K7AJ4FM200000" onclick="document.getElementById('vin-input').value=this.dataset.vin">
+          <div class="rr-card__title">3VW2K7AJ4FM200000</div>
           <div class="rr-card__meta">2015 Volkswagen Jetta</div>
         </button>
       </div>
@@ -71,11 +71,20 @@ export function vinLookupPageTemplate(siteUrl: string, affiliateCtaHtml?: string
         var form=document.getElementById('vin-form');
         var results=document.getElementById('vin-results');
         if(!form||!results)return;
+        form.vin.addEventListener('input',function(){
+          var start=this.selectionStart,end=this.selectionEnd;
+          var upper=this.value.toUpperCase();
+          if(this.value!==upper){
+            this.value=upper;
+            if(start!==null&&end!==null)this.setSelectionRange(start,end);
+          }
+        });
         var initial=new URLSearchParams(location.search).get('vin');
         if(initial){form.vin.value=initial.toUpperCase();setTimeout(function(){form.requestSubmit()},0);}
         form.addEventListener('submit',function(e){
           e.preventDefault();
           var vin=form.vin.value.toUpperCase().trim();
+          form.vin.value=vin;
           if(vin.length!==17)return;
           if(window.rrTrack)window.rrTrack('vin_lookup_started');
           results.hidden=false;

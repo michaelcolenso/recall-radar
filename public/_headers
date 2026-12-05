@@ -1,7 +1,22 @@
 # styles.css is immutable per ASSET_VERSION (src/lib/constants.ts). The <link> URL
 # carries ?v=N, so browsers re-fetch on version bump. RULE: any edit to this file
 # MUST bump ASSET_VERSION and PAGE_CACHE_VERSION, or returning visitors keep stale CSS for a year.
+/*
+  X-Content-Type-Options: nosniff
+
 /styles.css
+  Cache-Control: public, max-age=31536000, immutable
+
+/print.css
+  Cache-Control: public, max-age=31536000, immutable
+
+/events.js
+  Cache-Control: public, max-age=31536000, immutable
+
+/vehicle-selector.js
+  Cache-Control: public, max-age=31536000, immutable
+
+/checklist.js
   Cache-Control: public, max-age=31536000, immutable
 
 /favicon.svg
@@ -21,6 +36,9 @@
 
 /logos/*.svg
   Cache-Control: public, max-age=604800, immutable
+
+/fonts/*.woff2
+  Cache-Control: public, max-age=31536000, immutable
 
 /*.woff2
   Cache-Control: public, max-age=31536000, immutable

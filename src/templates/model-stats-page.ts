@@ -102,7 +102,7 @@ export function modelStatsPageTemplate({
           <p><strong>${escapeHtml(r.component)}</strong> — ${escapeHtml(r.summary.slice(0, 180))}${r.summary.length > 180 ? "…" : ""}</p>
         </div>
         <div class="rr-readout__footer">
-          <a href="/recall/${r.nhtsa_campaign_number}">Campaign ${r.nhtsa_campaign_number} →</a>
+          <a href="/recall/${encodeURIComponent(r.nhtsa_campaign_number)}">Campaign ${escapeHtml(r.nhtsa_campaign_number)} →</a>
         </div>
       </article>
     `)
@@ -174,7 +174,7 @@ export function modelStatsPageTemplate({
       </section>
     ` : ""}
 
-    ${bestYears.length > 0 ? `
+    ${bestYearCards ? `
       <section style="margin-bottom: var(--space-16);">
         <h2 class="rr-label" style="margin-bottom: var(--space-6);">Best Years (Fewest Recalls)</h2>
         <div class="rr-grid rr-grid--years">
@@ -183,7 +183,7 @@ export function modelStatsPageTemplate({
       </section>
     ` : ""}
 
-    ${worstYears.length > 0 ? `
+    ${worstYearCards ? `
       <section style="margin-bottom: var(--space-16);">
         <h2 class="rr-label" style="margin-bottom: var(--space-6);">Worst Years (Most Recalls)</h2>
         <div class="rr-grid rr-grid--years">

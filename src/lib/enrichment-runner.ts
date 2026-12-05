@@ -5,7 +5,7 @@ export interface EnrichmentParams {batchSize?:number;targetMake?:string;concurre
 export async function runEnrichment(env:Env,params:EnrichmentParams,step:WorkflowStep,enrich:typeof enrichRecall=enrichRecall):Promise<{ok:boolean;enriched:number;failures:number;batchLimitReached:boolean}>{
     const batchSize = Math.max(1,Math.min(Math.floor(params.batchSize ?? 8),8));
     const maxBatches=Math.max(1,Math.min(Math.floor(params.maxBatches ?? 250),250));
-    const targetMake = params.targetMake;
+    const targetMake = params.targetMake?.trim().toUpperCase();
     const startedAt = await step.do("enrichment-start-time",async()=>new Date().toISOString());
     let totalEnriched = 0, totalFailures=0, totalFound=0;
     let batchNumber = 0;
@@ -29,7 +29,7 @@ export async function runEnrichment(env:Env,params:EnrichmentParams,step:Workflo
                    JOIN models m ON m.id = vy.model_id
                    JOIN makes mk ON mk.id = m.make_id
                    WHERE r.enriched_at IS NULL
-                     AND mk.name = ?
+                     AND UPPER(mk.name) = ?
                      AND r.id NOT IN (
                        SELECT recall_id FROM enrichment_failures
                        WHERE resolved = 0

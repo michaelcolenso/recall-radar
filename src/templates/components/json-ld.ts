@@ -37,6 +37,7 @@ export function faqPageJsonLd(
   recallCount?: number,
   topSeverity?: string | null,
 ): string {
+  if (recalls.length === 0) return "";
   const entities: Array<Record<string, unknown>> = [];
 
   // Curated overview questions (always included if data available)
@@ -181,6 +182,7 @@ export function organizationJsonLd(org: OrganizationSchema): string {
 }
 
 export function vehicleJsonLd(make: string, model: string, year: number, pageUrl: string, recallCount: number): string {
+  const origin = new URL(pageUrl).origin;
   const schema: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "Vehicle",
@@ -191,7 +193,7 @@ export function vehicleJsonLd(make: string, model: string, year: number, pageUrl
       name: make,
     },
     url: pageUrl,
-    image: `${pageUrl.replace(/\/[^/]+\/[^/]+\/[^/]+$/, "")}/og/${slugify(make)}/${slugify(model)}/${year}.svg`,
+    image: `${origin}/og/${slugify(make)}/${slugify(model)}/${year}.svg`,
     ...(recallCount > 0
       ? {
           description: `${recallCount} active safety recall${recallCount !== 1 ? "s" : ""} on record for the ${year} ${make} ${model}.`,

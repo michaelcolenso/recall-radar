@@ -34,12 +34,13 @@ interface StaleRow {
   make_name: string;
 }
 
-const MODELS_PER_BATCH = 5;
+const MODELS_PER_BATCH = 10;
+const YEARS_PER_BATCH = 5;
 const NHTSA_RATE_LIMIT_MS = 300;
 
 export class IngestionWorkflow extends WorkflowEntrypoint<Env, IngestionParams> {
   async run(event: WorkflowEvent<IngestionParams>, step: WorkflowStep) {
-    const startedAt = new Date().toISOString();
+    const startedAt = await step.do("ingestion-start-time", async () => new Date().toISOString());
 
     const parseResult = IngestionParamsSchema.safeParse(event.payload);
     if (!parseResult.success) {
@@ -130,7 +131,9 @@ export class IngestionWorkflow extends WorkflowEntrypoint<Env, IngestionParams> 
 
     // ── Delta mode: process only stale vehicle-year combos ─────────
     if (mode === "delta") {
-      const thresholdIso = new Date(Date.now() - (deltaThresholdHours ?? 144) * 3_600_000).toISOString();
+      const thresholdIso = await step.do("delta-threshold-time", async () =>
+        new Date(Date.now() - (deltaThresholdHours ?? 144) * 3_600_000).toISOString(),
+      );
 
       const sourceGroups = new Map<string, ReturnType<typeof canonicalModelGroups>>();
       // Ensure models are up to date before searching for stale/missing combos.
@@ -143,14 +146,15 @@ export class IngestionWorkflow extends WorkflowEntrypoint<Env, IngestionParams> 
           timeout: "60 seconds",
         }, () => fetchModelsForMake(make.Make_ID));
 
-        sourceGroups.set(make.Make_Name, canonicalModelGroups(make.Make_Name,models));
+        const canonicalModels = canonicalModelGroups(make.Make_Name, models);
+        sourceGroups.set(make.Make_Name, canonicalModels);
         await step.do(`delta-upsert-models-${makeSlug}`, async () => {
           const makeRecord = await this.env.DB.prepare("SELECT id FROM makes WHERE slug = ?")
             .bind(makeSlug).first<{ id: number }>();
           if (!makeRecord) return;
 
           const now = new Date().toISOString();
-          for (const model of canonicalModelGroups(make.Make_Name, models)) {
+          for (const model of canonicalModels) {
             const modelSlug = model.slug;
             await this.env.DB.prepare(
               `INSERT INTO models (make_id, name, slug, created_at, updated_at)
@@ -189,7 +193,7 @@ export class IngestionWorkflow extends WorkflowEntrypoint<Env, IngestionParams> 
         return result.results.filter(row => normalizeModel(row.make_name,row.model_name).slug === row.model_slug);
       });
 
-      // Batch stale rows using same recall-upsert logic
+      // Batch stale rows using same recall-upsert logic (10 per step keeps max steps ~565, well below 1,024)
       const batches: StaleRow[][] = [];
       for (let i = 0; i < staleRows.length; i += MODELS_PER_BATCH) {
         batches.push(staleRows.slice(i, i + MODELS_PER_BATCH));
@@ -218,8 +222,6 @@ export class IngestionWorkflow extends WorkflowEntrypoint<Env, IngestionParams> 
                 .bind(row.model_id, row.year, now, now, now)
                 .run();
 
-              if (recalls.length === 0) continue;
-
               const vyRecord = await this.env.DB.prepare("SELECT id FROM vehicle_years WHERE model_id = ? AND year = ?")
                 .bind(row.model_id, row.year)
                 .first<{ id: number }>();
@@ -234,9 +236,21 @@ export class IngestionWorkflow extends WorkflowEntrypoint<Env, IngestionParams> 
                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                    ON CONFLICT (nhtsa_campaign_number, vehicle_year_id) DO UPDATE SET
                      updated_at = excluded.updated_at,
+                     report_received_date = excluded.report_received_date,
                      component = excluded.component,
                      manufacturer = excluded.manufacturer,
-                     source_models = excluded.source_models`,
+                     source_models = excluded.source_models,
+                     summary_raw = excluded.summary_raw,
+                     consequence_raw = excluded.consequence_raw,
+                     remedy_raw = excluded.remedy_raw,
+                     severity_level = excluded.severity_level,
+                     enriched_at = CASE
+                       WHEN recalls.summary_raw != excluded.summary_raw
+                         OR recalls.consequence_raw != excluded.consequence_raw
+                         OR recalls.remedy_raw != excluded.remedy_raw
+                       THEN NULL
+                       ELSE recalls.enriched_at
+                     END`,
                 )
                   .bind(
                     vyRecord.id,
@@ -289,7 +303,7 @@ export class IngestionWorkflow extends WorkflowEntrypoint<Env, IngestionParams> 
       return { ok: true, recordsSaved: totalRecordsSaved };
     }
 
-    // ── Full / backfill / single-make: iterate all models × years ──
+    // ── Full / backfill / single-make: iterate models × batched years ──
     for (const make of filteredMakes) {
       const makeSlug = slugify(make.Make_Name);
 
@@ -346,85 +360,105 @@ export class IngestionWorkflow extends WorkflowEntrypoint<Env, IngestionParams> 
           .filter((m) => m.modelId > 0);
       });
 
-      // One step per model year — keeps each step well under the 1000 subrequest limit
+      // Batch years in groups of YEARS_PER_BATCH to stay safely below the 1,024-step cap
       for (const model of upsertedModels) {
         const years: number[] = [];
         for (let y = startYear; y <= endYear; y++) years.push(y);
 
-        for (const year of years) {
-          const result = await step.do(`recalls-${makeSlug}-${model.modelSlug}-${year}`, async () => {
-            const now = new Date().toISOString();
+        for (let yIdx = 0; yIdx < years.length; yIdx += YEARS_PER_BATCH) {
+          const batchYears = years.slice(yIdx, yIdx + YEARS_PER_BATCH);
+          const label = `recalls-${makeSlug}-${model.modelSlug}-${batchYears[0]}-${batchYears[batchYears.length - 1]}`;
+          const result = await step.do(label, async () => {
+            let count = 0;
+            const errors: string[] = [];
 
-            if (mode === "backfill") {
-              const existing = await this.env.DB.prepare(
-                "SELECT last_ingested_at FROM vehicle_years WHERE model_id = ? AND year = ?",
-              )
-                .bind(model.modelId, year)
-                .first<{ last_ingested_at: string | null }>();
-              if (existing?.last_ingested_at) return { count: 0, errors: [] };
-            }
+            for (const year of batchYears) {
+              const now = new Date().toISOString();
 
-            try {
-              // fetchRecallsForVehicle already includes a 300ms delay
-              const recalls = await fetchCanonicalRecalls(make.Make_Name, model.modelName, year, model.sources);
-
-              await this.env.DB.prepare(`INSERT INTO vehicle_lookup_checks(model_id,year,checked_at) VALUES(?,?,?) ON CONFLICT(model_id,year) DO UPDATE SET checked_at=excluded.checked_at`).bind(model.modelId,year,now).run();
-              if (recalls.length === 0) return { count: 0, errors: [] };
-
-              // Upsert only years supported by actual NHTSA filings
-              const vy = await this.env.DB.prepare(
-                `INSERT INTO vehicle_years (model_id, year, created_at, updated_at, last_ingested_at)
-                 VALUES (?, ?, ?, ?, ?)
-                 ON CONFLICT (model_id, year) DO UPDATE SET
-                   updated_at = excluded.updated_at,
-                   last_ingested_at = excluded.last_ingested_at
-                 RETURNING id`,
-              )
-                .bind(model.modelId, year, now, now, now)
-                .first<{ id: number }>();
-
-              if (vy && recalls.length > 0) {
-                const recallStmts = recalls.map((recall) =>
-                  this.env.DB.prepare(
-                    `INSERT INTO recalls (
-                       vehicle_year_id, nhtsa_campaign_number, report_received_date,
-                       component, manufacturer, source_models, summary_raw, consequence_raw, remedy_raw,
-                       severity_level, created_at, updated_at
-                     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                     ON CONFLICT (nhtsa_campaign_number, vehicle_year_id) DO UPDATE SET
-                       updated_at = excluded.updated_at,
-                       component = excluded.component,
-                       manufacturer = excluded.manufacturer,
-                     source_models = excluded.source_models`,
-                  ).bind(
-                    vy.id,
-                    recall.NHTSACampaignNumber,
-                    parseNhtsaDate(recall.ReportReceivedDate),
-                    recall.Component,
-                    recall.Manufacturer || null,
-                    JSON.stringify(recall.SourceModels ?? []),
-                    recall.Summary,
-                    recall.Consequence,
-                    recall.Remedy,
-                    classifySeverity(recall.Component),
-                    now,
-                    now,
-                  ),
-                );
-                await this.env.DB.batch(recallStmts);
-
-                // Update risk score for this vehicle year
-                try {
-                  await scoreVehicleYear(this.env.DB, vy.id);
-                } catch (scoreErr) {
-                  console.error(`Failed to score vehicle_year ${vy.id}: ${String(scoreErr)}`);
-                }
+              if (mode === "backfill") {
+                const existing = await this.env.DB.prepare(
+                  "SELECT last_ingested_at FROM vehicle_years WHERE model_id = ? AND year = ?",
+                )
+                  .bind(model.modelId, year)
+                  .first<{ last_ingested_at: string | null }>();
+                if (existing?.last_ingested_at) continue;
               }
 
-              return { count: recalls.length, errors: [] };
-            } catch (err) {
-              return { count: 0, errors: [`${make.Make_Name} ${model.modelName} ${year}: ${String(err)}`] };
+              try {
+                // fetchRecallsForVehicle already includes a 300ms delay
+                const recalls = await fetchCanonicalRecalls(make.Make_Name, model.modelName, year, model.sources);
+
+                await this.env.DB.prepare(`INSERT INTO vehicle_lookup_checks(model_id,year,checked_at) VALUES(?,?,?) ON CONFLICT(model_id,year) DO UPDATE SET checked_at=excluded.checked_at`).bind(model.modelId,year,now).run();
+                if (recalls.length === 0) continue;
+
+                // Upsert only years supported by actual NHTSA filings
+                const vy = await this.env.DB.prepare(
+                  `INSERT INTO vehicle_years (model_id, year, created_at, updated_at, last_ingested_at)
+                   VALUES (?, ?, ?, ?, ?)
+                   ON CONFLICT (model_id, year) DO UPDATE SET
+                     updated_at = excluded.updated_at,
+                     last_ingested_at = excluded.last_ingested_at
+                   RETURNING id`,
+                )
+                  .bind(model.modelId, year, now, now, now)
+                  .first<{ id: number }>();
+
+                if (vy && recalls.length > 0) {
+                  const recallStmts = recalls.map((recall) =>
+                    this.env.DB.prepare(
+                      `INSERT INTO recalls (
+                         vehicle_year_id, nhtsa_campaign_number, report_received_date,
+                         component, manufacturer, source_models, summary_raw, consequence_raw, remedy_raw,
+                         severity_level, created_at, updated_at
+                       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                       ON CONFLICT (nhtsa_campaign_number, vehicle_year_id) DO UPDATE SET
+                         updated_at = excluded.updated_at,
+                         report_received_date = excluded.report_received_date,
+                         component = excluded.component,
+                         manufacturer = excluded.manufacturer,
+                         source_models = excluded.source_models,
+                         summary_raw = excluded.summary_raw,
+                         consequence_raw = excluded.consequence_raw,
+                         remedy_raw = excluded.remedy_raw,
+                         severity_level = excluded.severity_level,
+                         enriched_at = CASE
+                           WHEN recalls.summary_raw != excluded.summary_raw
+                             OR recalls.consequence_raw != excluded.consequence_raw
+                             OR recalls.remedy_raw != excluded.remedy_raw
+                           THEN NULL
+                           ELSE recalls.enriched_at
+                         END`,
+                    ).bind(
+                      vy.id,
+                      recall.NHTSACampaignNumber,
+                      parseNhtsaDate(recall.ReportReceivedDate),
+                      recall.Component,
+                      recall.Manufacturer || null,
+                      JSON.stringify(recall.SourceModels ?? []),
+                      recall.Summary,
+                      recall.Consequence,
+                      recall.Remedy,
+                      classifySeverity(recall.Component),
+                      now,
+                      now,
+                    ),
+                  );
+                  await this.env.DB.batch(recallStmts);
+                  count += recalls.length;
+
+                  // Update risk score for this vehicle year
+                  try {
+                    await scoreVehicleYear(this.env.DB, vy.id);
+                  } catch (scoreErr) {
+                    console.error(`Failed to score vehicle_year ${vy.id}: ${String(scoreErr)}`);
+                  }
+                }
+              } catch (err) {
+                errors.push(`${make.Make_Name} ${model.modelName} ${year}: ${String(err)}`);
+              }
             }
+
+            return { count, errors };
           });
 
           totalRecordsSaved += result.count ?? 0;
@@ -456,11 +490,12 @@ export class IngestionWorkflow extends WorkflowEntrypoint<Env, IngestionParams> 
       { retries: { limit: 3, delay: "10 seconds", backoff: "exponential" } },
       async () => {
         await this.env.ENRICHMENT_WORKFLOW.create({
-          params: { batchSize: 100, concurrency: 3 },
+          params: { batchSize: 8 },
         });
       },
     );
   }
+
 
   private async _logRun(
     startedAt: string,

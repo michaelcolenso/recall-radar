@@ -52,7 +52,10 @@ Open `http://localhost:8787` and the admin dashboard at `http://localhost:8787/a
 | Command | Purpose |
 |---------|---------|
 | `npm run dev` | Local dev server (Wrangler) |
+| `npm run build:critical` | Extract inline `@critical` CSS into `src/templates/critical-css.ts` |
+| `npm test` | Run the Node.js unit and integration test suite |
 | `npm run typecheck` | TypeScript compilation check |
+| `npm run build` | Build critical CSS and run `wrangler deploy --dry-run` |
 | `npm run deploy` | Deploy Worker + Workflows + Agent |
 | `npm run db:generate` | Generate Drizzle SQL migrations from schema |
 | `npm run db:migrate:local` | Apply migrations to local D1 |
@@ -77,29 +80,33 @@ D1 ──→ Hono routes ──→ HTML templates ──→ Cache API ──→ 
 | Database | Cloudflare D1 (SQLite) + Drizzle ORM |
 | Page cache | Cache API (`caches.default`, read-through, unmetered) |
 | Ingestion | Cloudflare Workflows (durable, auto-retry) |
-| Enrichment | Workers AI (Llama 3.3 70B) |
+| Enrichment | Workers AI (`@cf/meta/llama-3.1-8b-instruct-fp8` with `@cf/meta/llama-3.2-3b-instruct` fallback) |
 | Orchestration | Agents SDK (Durable Object + SQLite) |
-| Styling | Custom CSS (Industrial Design System) |
+| Styling | Custom CSS in `public/styles.css` (plus extracted inline critical CSS) |
 
 ## Key Files
 
 | Path | Purpose |
 |------|---------|
 | `src/index.ts` | Worker entrypoint, route mounting, cron handler |
-| `src/db/schema.ts` | Drizzle table definitions (5 tables) |
+| `src/db/schema.ts` | Drizzle table definitions (14 tables) |
 | `src/workflows/ingestion-workflow.ts` | NHTSA API → D1 pipeline |
 | `src/workflows/enrichment-workflow.ts` | LLM enrichment pipeline |
+| `src/workflows/alert-digest-workflow.ts` | Weekly safety recall alert digest emails |
 | `src/agents/pipeline-agent.ts` | Admin DO: orchestration, run history, stats |
+| `src/agents/recall-mcp.ts` | Read-only MCP server (`RecallMcp`) |
 | `src/routes/pages.ts` | SSR public pages with Cache API caching |
-| `src/routes/api.ts` | Admin REST endpoints |
-| `src/routes/seo.ts` | Sitemap (sharded), robots.txt |
+| `src/routes/api.ts` | Public search/VIN/vehicle APIs and admin REST endpoints |
+| `src/routes/seo.ts` | Sitemaps (sharded index), `robots.txt`, `opensearch.xml` |
 | `src/templates/` | TypeScript HTML generators (no React) |
 
 ## Deployment
 
 ```bash
-# 1. Verify everything compiles
+# 1. Verify everything compiles and passes tests
 npm run typecheck
+npm test
+npm run build
 
 # 2. Generate and apply database migrations
 npm run db:generate
@@ -143,12 +150,14 @@ curl https://recalledrides.com/sitemap.xml
 
 ## Cron Schedule
 
-One weekly trigger (Monday 02:00 UTC): delta ingestion (skips rows checked within last 6 days), which kicks off LLM enrichment as its final step.
+Two scheduled triggers configured in `wrangler.jsonc`:
+- **Daily (`0 2 * * *`, 02:00 UTC)**: runs delta ingestion (`IngestionWorkflow`), which kicks off `EnrichmentWorkflow` as its final step.
+- **Weekly (`0 5 * * 2`, Tuesday 05:00 UTC)**: runs `AlertDigestWorkflow` to send weekly recall alert emails.
 
 ## Conventions
 
 - **Upsert idempotency**: All writes use `ON CONFLICT DO UPDATE` — safe to re-run
 - **Raw vs enriched**: `recalls` table keeps government text in `*_raw` columns; LLM output in `*_enriched`. Templates fall back to raw when enriched is null.
-- **Page cache keys**: `page:<type>:<slug>` pattern (stored in the Cache API under `/__cache/<key>` URLs), TTLs vary by page type
+- **Page cache keys**: `<PAGE_CACHE_VERSION>:page:<type>:<slug>` pattern (stored in the Cache API under `/__cache/<key>` URLs), TTLs vary by page type
 - **Admin auth**: `Authorization: Bearer <ADMIN_TOKEN>` on all `/api/admin/*` routes
 - **Severity**: Auto-classified at ingest from component keywords (CRITICAL → LOW)

@@ -73,7 +73,7 @@ export function layout({
   <link rel="preload" href="/fonts/literata.woff2" as="font" type="font/woff2" crossorigin/>
   <style>${CRITICAL_CSS}</style>
   <link rel="stylesheet" href="/print.css?v=${ASSET_VERSION}" media="print"/>
-  <script src="/checklist.js" defer></script>
+  <script src="/checklist.js?v=${ASSET_VERSION}" defer></script>
   <script>window.rrTrack=e=>(window.rrEventQueue||=[]).push(e);</script>
   <script src="/events.js?v=${ASSET_VERSION}" defer></script>
   <link rel="preload" href="/styles.css?v=${ASSET_VERSION}" as="style"/>
@@ -112,7 +112,7 @@ export function layout({
   </main>
   <footer class="rr-footer">
     <div class="rr-footer__inner">
-      <p>Source: <a href="https://www.nhtsa.gov/" target="_blank" rel="noopener noreferrer">National Highway Traffic Safety Administration</a>. Updated <span id="rr-footer-date">${escapeHtml(lastUpdated || "date not recorded")}</span>.</p>
+      <p>Source: <a href="https://www.nhtsa.gov/" target="_blank" rel="noopener noreferrer">National Highway Traffic Safety Administration</a>.${lastUpdated ? ` Updated <span id="rr-footer-date">${escapeHtml(lastUpdated)}</span>.` : ""}</p>
       <p>Independent site. Not affiliated with NHTSA or vehicle manufacturers. &middot; <a href="/about">Learn More</a> &middot; <a href="/privacy">Privacy</a> &middot; <a href="/disclosure">Disclosure</a></p>
     </div>
   </footer>

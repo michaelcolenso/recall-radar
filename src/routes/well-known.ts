@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 
 export const wellKnownRoutes = new Hono<{ Bindings: Env }>();
+export const rootWellKnownRoutes = new Hono<{ Bindings: Env }>();
 
 const API_VERSION = "1.0.0";
 
@@ -24,6 +25,21 @@ wellKnownRoutes.get("/openapi.json", (c) => {
             responses: {
               "200": {
                 description: "Search results",
+                content: { "application/json": { schema: { type: "object" } } },
+              },
+            },
+          },
+        },
+        "/vehicles": {
+          get: {
+            summary: "List recalled passenger models or model years",
+            parameters: [
+              { name: "make", in: "query", required: true, schema: { type: "string" } },
+              { name: "model", in: "query", required: false, schema: { type: "string" } },
+            ],
+            responses: {
+              "200": {
+                description: "Cascading vehicle options",
                 content: { "application/json": { schema: { type: "object" } } },
               },
             },
@@ -141,72 +157,6 @@ wellKnownRoutes.get("/api-catalog", (c) => {
   );
 });
 
-function authorizationServerMetadata(siteUrl: string) {
-  return {
-    issuer: siteUrl,
-    authorization_endpoint: `${siteUrl}/api/auth/authorize`,
-    token_endpoint: `${siteUrl}/api/auth/token`,
-    jwks_uri: `${siteUrl}/.well-known/jwks.json`,
-    grant_types_supported: ["client_credentials"],
-    response_types_supported: ["token"],
-    token_endpoint_auth_methods_supported: ["private_key_jwt", "client_secret_basic"],
-    scopes_supported: ["admin:read", "admin:write", "recalls:read"],
-    agent_auth: {
-      skill: `${siteUrl}/.well-known/agent-skills/index.json`,
-      register_uri: `${siteUrl}/api/auth/register`,
-      revocation_uri: `${siteUrl}/api/auth/revoke`,
-      events_supported: ["revoked"],
-      identity_types_supported: ["anonymous", "identity_assertion"],
-      anonymous: {
-        credential_types_supported: ["bearer_token"],
-        claim_uri: `${siteUrl}/auth.md#claims`,
-      },
-      identity_assertion: {
-        assertion_types_supported: [
-          "urn:ietf:params:oauth:token-type:id-jag",
-          "verified_email",
-        ],
-        credential_types_supported: ["bearer_token"],
-        claim_uri: `${siteUrl}/auth.md#claims`,
-      },
-    },
-  };
-}
-
-// OAuth 2.0 Authorization Server Metadata (RFC 8414)
-// GET /.well-known/oauth-authorization-server
-wellKnownRoutes.get("/oauth-authorization-server", (c) => {
-  const siteUrl = c.env.SITE_URL || "https://recalledrides.com";
-  return c.json(authorizationServerMetadata(siteUrl), 200, {
-    "content-type": "application/json",
-  });
-});
-
-// OpenID Connect Discovery (for scanners that prefer OIDC endpoint)
-// GET /.well-known/openid-configuration
-wellKnownRoutes.get("/openid-configuration", (c) => {
-  const siteUrl = c.env.SITE_URL || "https://recalledrides.com";
-  return c.json(authorizationServerMetadata(siteUrl), 200, {
-    "content-type": "application/json",
-  });
-});
-
-// OAuth Protected Resource Metadata (RFC 9728)
-// GET /.well-known/oauth-protected-resource
-wellKnownRoutes.get("/oauth-protected-resource", (c) => {
-  const siteUrl = c.env.SITE_URL || "https://recalledrides.com";
-  return c.json(
-    {
-      resource: `${siteUrl}/api`,
-      authorization_servers: [`${siteUrl}`],
-      scopes_supported: ["admin:read", "admin:write", "recalls:read"],
-      bearer_methods_supported: ["header"],
-    },
-    200,
-    { "content-type": "application/json" },
-  );
-});
-
 // MCP Server Card (SEP-1649)
 // GET /.well-known/mcp/server-card.json
 wellKnownRoutes.get("/mcp/server-card.json", (c) => {
@@ -255,7 +205,7 @@ wellKnownRoutes.get("/agent-skills/index.json", (c) => {
           description: "Look up vehicle safety recalls by make, model, and year. Returns recall details including severity, component, summary, consequence, and remedy.",
           url: `${siteUrl}/.well-known/agent-skills/recall-lookup.md`,
           digest:
-            "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "sha256:5f77207c79e8db2c8fa6898e6a162ee8de2eeef87db4b4182a0b5d8b98f1dff6",
         },
         {
           name: "nhtsa-ingestion",
@@ -263,7 +213,7 @@ wellKnownRoutes.get("/agent-skills/index.json", (c) => {
           description: "Ingest and synchronize vehicle recall data from the NHTSA API. Supports full, delta, and single-make ingestion modes.",
           url: `${siteUrl}/.well-known/agent-skills/nhtsa-ingestion.md`,
           digest:
-            "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "sha256:4e6abc71d167055b01b68db8bafce6a1c61b2269391ec81231720c8cf8e45893",
         },
         {
           name: "recall-enrichment",
@@ -271,7 +221,7 @@ wellKnownRoutes.get("/agent-skills/index.json", (c) => {
           description: "Enrich raw NHTSA recall descriptions using LLM to generate plain-English summaries, consequences, and remedies.",
           url: `${siteUrl}/.well-known/agent-skills/recall-enrichment.md`,
           digest:
-            "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "sha256:699ca907896d29d143d717701762ff8399834f7978a5a8ebbdacc081fcd52df2",
         },
       ],
     },
@@ -281,17 +231,19 @@ wellKnownRoutes.get("/agent-skills/index.json", (c) => {
 });
 
 // GET /auth.md
-wellKnownRoutes.get("/auth.md", (c) => {
+rootWellKnownRoutes.get("/auth.md", (c) => {
   const siteUrl = c.env.SITE_URL || "https://recalledrides.com";
   const markdown = `# auth.md — Agent Authentication for Recalled Rides
 
 ## Overview
 
-Recalled Rides provides read-only public APIs and authenticated admin APIs for managing recall data ingestion and enrichment.
+Recalled Rides provides read-only public APIs, a public read-only MCP server (\`${siteUrl}/mcp\`), and authenticated admin APIs for managing recall data ingestion and enrichment.
 
 ## Public APIs (No Authentication Required)
 
 - \`GET ${siteUrl}/api/search?q={query}\` — Vehicle search typeahead
+- \`GET ${siteUrl}/api/vehicles?make={makeSlug}&model={modelSlug}\` — Cascading model and year options
+- \`POST ${siteUrl}/mcp\` — Read-only Model Context Protocol server
 
 ## Admin APIs (Authentication Required)
 
@@ -326,11 +278,6 @@ Admin tokens carry the following implicit claims:
 ## Revocation
 
 Tokens are revoked by rotating the \`ADMIN_TOKEN\` environment variable and redeploying the worker.
-
-## OAuth Metadata
-
-- Authorization Server: \`${siteUrl}/.well-known/oauth-authorization-server\`
-- Protected Resource: \`${siteUrl}/.well-known/oauth-protected-resource\`
 `;
 
   return c.text(markdown, 200, {

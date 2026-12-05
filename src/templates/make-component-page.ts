@@ -67,8 +67,8 @@ export function makeComponentPageTemplate({
         <article class="rr-readout">
           <div class="rr-readout__header">
             <div class="rr-readout__meta">
-              <a href="/recall/${r.nhtsa_campaign_number}" class="rr-readout__title-link">Campaign ${r.nhtsa_campaign_number}</a>
-              <span class="rr-readout__date">${r.report_received_date ?? "Date unknown"}</span>
+              <a href="/recall/${encodeURIComponent(r.nhtsa_campaign_number)}" class="rr-readout__title-link">Campaign ${escapeHtml(r.nhtsa_campaign_number)}</a>
+              <span class="rr-readout__date">${escapeHtml(r.report_received_date ?? "Date unknown")}</span>
             </div>
             ${severityBadge(r.severity_level)}
           </div>

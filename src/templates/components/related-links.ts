@@ -8,9 +8,10 @@ interface RelatedLinksOptions {
   modelSlug: string;
   year: string;
   competitors?: Competitor[];
+  existingYears?: number[];
 }
 
-export function relatedLinks({ make, makeSlug, model, modelSlug, year, competitors: verifiedCompetitors }: RelatedLinksOptions): string {
+export function relatedLinks({ make, makeSlug, model, modelSlug, year, competitors: verifiedCompetitors, existingYears }: RelatedLinksOptions): string {
   const links: string[] = [];
 
   // Compare to competitors
@@ -21,11 +22,16 @@ export function relatedLinks({ make, makeSlug, model, modelSlug, year, competito
     }
   }
 
-  // Previous / next year comparison
+  // Previous / next year comparison (only link verified recalled years when known)
   const yearNum = Number(year);
   if (!isNaN(yearNum)) {
-    links.push(`<a href="/${makeSlug}/${modelSlug}/${yearNum - 1}" class="rr-related-link">${yearNum - 1} ${escapeHtml(make)} ${escapeHtml(model)} Recalls</a>`);
-    links.push(`<a href="/${makeSlug}/${modelSlug}/${yearNum + 1}" class="rr-related-link">${yearNum + 1} ${escapeHtml(make)} ${escapeHtml(model)} Recalls</a>`);
+    const yearSet = existingYears ? new Set(existingYears) : null;
+    if (!yearSet || yearSet.has(yearNum - 1)) {
+      links.push(`<a href="/${makeSlug}/${modelSlug}/${yearNum - 1}" class="rr-related-link">${yearNum - 1} ${escapeHtml(make)} ${escapeHtml(model)} Recalls</a>`);
+    }
+    if (!yearSet || yearSet.has(yearNum + 1)) {
+      links.push(`<a href="/${makeSlug}/${modelSlug}/${yearNum + 1}" class="rr-related-link">${yearNum + 1} ${escapeHtml(make)} ${escapeHtml(model)} Recalls</a>`);
+    }
   }
 
   // Make/model hubs (future pages, but links are valid now as make/model pages)

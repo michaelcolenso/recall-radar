@@ -138,7 +138,7 @@ export interface DecodedVin {
 const VIN_REGEX = /^[A-HJ-NPR-Z0-9]{17}$/;
 
 export function validateVin(vin: string): { valid: boolean; error?: string } {
-  const cleaned = vin.toUpperCase().replace(/[^A-HJ-NPR-Z0-9]/g, "");
+  const cleaned = vin.trim().toUpperCase();
   if (cleaned.length !== 17) {
     return { valid: false, error: "VIN must be exactly 17 characters." };
   }
