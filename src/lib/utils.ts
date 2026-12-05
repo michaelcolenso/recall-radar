@@ -85,26 +85,30 @@ export function makeLogoImg(makeSlug: string, alt: string, className = "rr-make-
 export function htmlToMarkdown(html: string): string {
   let md = html;
 
+  // Strip non-content sections so inline CSS, JSON-LD, scripts, and nav chrome do not leak into Markdown
+  md = md.replace(/<head\b[^>]*>[\s\S]*?<\/head>/gi, "");
+  md = md.replace(/<(style|script|noscript|svg|nav|footer)\b[^>]*>[\s\S]*?<\/\1>/gi, "");
+
   // Block elements
-  md = md.replace(/<h1[^>]*>(.*?)<\/h1>/gi, "# $1\n\n");
-  md = md.replace(/<h2[^>]*>(.*?)<\/h2>/gi, "## $1\n\n");
-  md = md.replace(/<h3[^>]*>(.*?)<\/h3>/gi, "### $1\n\n");
-  md = md.replace(/<h4[^>]*>(.*?)<\/h4>/gi, "#### $1\n\n");
-  md = md.replace(/<h5[^>]*>(.*?)<\/h5>/gi, "##### $1\n\n");
-  md = md.replace(/<h6[^>]*>(.*?)<\/h6>/gi, "###### $1\n\n");
-  md = md.replace(/<p[^>]*>(.*?)<\/p>/gi, "$1\n\n");
-  md = md.replace(/<li[^>]*>(.*?)<\/li>/gi, "- $1\n");
-  md = md.replace(/<ul[^>]*>(.*?)<\/ul>/gi, "$1\n");
-  md = md.replace(/<ol[^>]*>(.*?)<\/ol>/gi, "$1\n");
+  md = md.replace(/<h1[^>]*>([\s\S]*?)<\/h1>/gi, "# $1\n\n");
+  md = md.replace(/<h2[^>]*>([\s\S]*?)<\/h2>/gi, "## $1\n\n");
+  md = md.replace(/<h3[^>]*>([\s\S]*?)<\/h3>/gi, "### $1\n\n");
+  md = md.replace(/<h4[^>]*>([\s\S]*?)<\/h4>/gi, "#### $1\n\n");
+  md = md.replace(/<h5[^>]*>([\s\S]*?)<\/h5>/gi, "##### $1\n\n");
+  md = md.replace(/<h6[^>]*>([\s\S]*?)<\/h6>/gi, "###### $1\n\n");
+  md = md.replace(/<p[^>]*>([\s\S]*?)<\/p>/gi, "$1\n\n");
+  md = md.replace(/<li[^>]*>([\s\S]*?)<\/li>/gi, "- $1\n");
+  md = md.replace(/<ul[^>]*>([\s\S]*?)<\/ul>/gi, "$1\n");
+  md = md.replace(/<ol[^>]*>([\s\S]*?)<\/ol>/gi, "$1\n");
   md = md.replace(/<br\s*\/?>/gi, "\n");
 
   // Inline elements
-  md = md.replace(/<a[^>]+href="([^"]*)"[^>]*>(.*?)<\/a>/gi, "[$2]($1)");
-  md = md.replace(/<strong[^>]*>(.*?)<\/strong>/gi, "**$1**");
-  md = md.replace(/<b[^>]*>(.*?)<\/b>/gi, "**$1**");
-  md = md.replace(/<em[^>]*>(.*?)<\/em>/gi, "*$1*");
-  md = md.replace(/<i[^>]*>(.*?)<\/i>/gi, "*$1*");
-  md = md.replace(/<code[^>]*>(.*?)<\/code>/gi, "`$1`");
+  md = md.replace(/<a[^>]+href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi, "[$2]($1)");
+  md = md.replace(/<strong[^>]*>([\s\S]*?)<\/strong>/gi, "**$1**");
+  md = md.replace(/<b[^>]*>([\s\S]*?)<\/b>/gi, "**$1**");
+  md = md.replace(/<em[^>]*>([\s\S]*?)<\/em>/gi, "*$1*");
+  md = md.replace(/<i[^>]*>([\s\S]*?)<\/i>/gi, "*$1*");
+  md = md.replace(/<code[^>]*>([\s\S]*?)<\/code>/gi, "`$1`");
 
   // Remove remaining tags
   md = md.replace(/<[^>]+>/g, "");
@@ -114,10 +118,11 @@ export function htmlToMarkdown(html: string): string {
   md = md.replace(/&lt;/g, "<");
   md = md.replace(/&gt;/g, ">");
   md = md.replace(/&quot;/g, '"');
-  md = md.replace(/&#039;/g, "'");
+  md = md.replace(/&#0?39;/g, "'");
   md = md.replace(/&nbsp;/g, " ");
 
   // Collapse excessive whitespace
+  md = md.replace(/[ \t]+\n/g, "\n");
   md = md.replace(/\n{3,}/g, "\n\n");
 
   return md.trim();

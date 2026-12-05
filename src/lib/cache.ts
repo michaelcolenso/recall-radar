@@ -18,7 +18,8 @@ function edgeCache(): Cache | null {
 export async function getCachedOrRender<T>(
   cacheKey: string,
   ttlSeconds: number,
-  renderFn: () => Promise<T>
+  renderFn: () => Promise<T>,
+  shouldCache: (value: T) => boolean = () => true,
 ): Promise<{ value: T; hit: boolean }> {
   const cache = edgeCache();
   const request = cacheRequest(cacheKey);
@@ -37,7 +38,7 @@ export async function getCachedOrRender<T>(
 
   const value = await renderFn();
 
-  if (cache) {
+  if (cache && shouldCache(value)) {
     try {
       await cache.put(
         request,

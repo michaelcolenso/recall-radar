@@ -116,12 +116,16 @@
     "ALERT_FROM_ADDRESS": "",
     // CAN-SPAM physical postal address shown in every alert email footer
     "EMAIL_POSTAL_ADDRESS": "",
+    // Optional public contact email for privacy / data deletion inquiries on /about
+    "CONTACT_EMAIL": "",
     // AdSense publisher id (ca-pub-…). Empty = no ads, no ads.txt, no CSP relaxation.
     "ADSENSE_CLIENT": "",
     // Optional AdSense ad-unit slot id for the manual units
     "ADSENSE_SLOT": ""
   },
   // Observability
+  // invocation_logs is false so full request URLs (including /vin/<VIN> and /api/vin-lookup?vin=...)
+  // are never persisted, keeping behavior aligned with /privacy. Structured console.error logs stay enabled.
   "observability": {
     "enabled": true,
     "head_sampling_rate": 1,
@@ -129,7 +133,7 @@
       "enabled": true,
       "head_sampling_rate": 1,
       "persist": true,
-      "invocation_logs": true
+      "invocation_logs": false
     },
     "traces": {
       "enabled": true,

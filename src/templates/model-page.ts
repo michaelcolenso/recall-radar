@@ -200,7 +200,7 @@ export function modelPageTemplate(
       <div class="rr-card__title">${y.year}</div>
       ${y.risk_grade ? `<div class="rr-card__risk-grade" style="margin-top: var(--space-4);"><span title="${escapeHtml(recallGradeTooltip(y.recall_count,y.critical_count,y.high_count))}" class="rr-risk-badge rr-risk-badge--${y.risk_grade.charAt(0).toLowerCase()}">${escapeHtml(y.risk_grade)}</span></div>` : ""}
       ${y.highest_severity ? `<div style="margin-top: var(--space-4);">${severityBadge(y.highest_severity)}</div>` : ""}
-      <div class="rr-card__meta">${y.recall_count} RECALLS</div>
+      <div class="rr-card__meta">${y.recall_count} RECALL${y.recall_count !== 1 ? "S" : ""}</div>
     </a>
   `).join("");
 

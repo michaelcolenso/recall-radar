@@ -1,13 +1,37 @@
 const MOPAR='https://www.mopar.com/en-us/my-vehicle/recalls/search.html';
 const GM='https://www.gm.com/recall-updates';
-// Official OEM recall/service entry points; reviewed November 2026.
+// Official OEM recall/service entry points; reviewed December 2026.
 const OEM: Record<string,string> = {
- toyota:'https://www.toyota.com/recall/',lexus:'https://www.toyota.com/recall/',
- ford:'https://www.ford.com/support/recalls/',lincoln:'https://www.lincoln.com/support/recalls/',
- ram:MOPAR,dodge:MOPAR,jeep:MOPAR,chrysler:MOPAR,
- chevrolet:GM,gmc:GM,buick:GM,cadillac:GM,
+ acura:'https://owners.acura.com/service-maintenance/recalls',
+ audi:'https://web.audiusa.com/recall/',
+ bmw:'https://www.bmwusa.com/safety-and-emission-recalls.html',
+ buick:GM,
+ cadillac:GM,
+ chevrolet:GM,
+ chrysler:MOPAR,
+ dodge:MOPAR,
+ ford:'https://www.ford.com/support/recalls/',
+ gmc:GM,
+ honda:'https://owners.honda.com/service-maintenance/recalls',
+ hyundai:'https://autoservice.hyundaiusa.com/campaignhome',
+ infiniti:'https://www.infinitiusa.com/recalls-vin.html',
+ jeep:MOPAR,
+ kia:'https://owners.kia.com/us/en/recalls.html',
+ 'land-rover':'https://www.landroverusa.com/ownership/recall-lookup.html',
+ lexus:'https://www.toyota.com/recall/',
+ lincoln:'https://www.lincoln.com/support/recalls/',
+ mazda:'https://www.mazdarecallinfo.com/',
  'mercedes-benz':'https://www.mbusa.com/en/recall',
+ mini:'https://www.miniusa.com/owners/tools-support/recall.html',
+ mitsubishi:'https://www.mitsubishicars.com/recalls',
+ nissan:'https://www.nissanusa.com/recalls-vin.html',
+ porsche:'https://recall.porsche.com/',
+ ram:MOPAR,
+ subaru:'https://www.subaru.com/recalls.html',
+ tesla:'https://service.tesla.com/vin-recall-search',
+ toyota:'https://www.toyota.com/recall/',
  volkswagen:'https://www.vw.com/en/owners-and-services/about-my-vehicle/recalls.html',
+ volvo:'https://www.volvocars.com/us/l/recall/',
 };
 export function officialRecallUrl(makeSlug: string): string | undefined {return OEM[makeSlug];}
 export function recallServiceDetails(remedy: string): {phone?:string;code?:string} {

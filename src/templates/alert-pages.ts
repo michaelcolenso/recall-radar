@@ -15,7 +15,7 @@ export function alertConfirmedPage(env: AlertPageEnv, vehicleLabel: string): str
     body: `
       <div class="rr-empty">
         <h1 class="rr-empty__title">You're All Set</h1>
-        <p class="rr-empty__text">Recall alerts for the <strong>${escapeHtml(vehicleLabel)}</strong> are confirmed. We check NHTSA weekly — if a new recall is issued for this vehicle, you'll get a plain-English email. Every message has a one-click unsubscribe link.</p>
+        <p class="rr-empty__text">Recall alerts for the <strong>${escapeHtml(vehicleLabel)}</strong> are confirmed. We monitor NHTSA daily — if a new recall is issued for this vehicle, you'll get a plain-English weekly email alert. Every message has a one-click unsubscribe link.</p>
         <a href="/" class="rr-empty__action">Back to Recalled Rides</a>
       </div>
     `,

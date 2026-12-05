@@ -1,4 +1,4 @@
-import { escapeHtml, slugify } from "../lib/utils";
+import { displayMakeName, escapeHtml, slugify } from "../lib/utils";
 import { severityBadge } from "./components/severity-badge";
 import type { SeverityLevel } from "../db/schema";
 
@@ -33,6 +33,7 @@ export function vinPageTemplate({
   affiliateCtaHtml,
   alertSignupHtml,
 }: VinPageOptions): string {
+  const makeDisplay = displayMakeName(make);
   const makeSlug = slugify(make);
   const modelSlug = slugify(model);
   const yearStr = String(year);
@@ -44,7 +45,7 @@ export function vinPageTemplate({
   return `
     <section class="rr-section-header">
       <h1 class="rr-section-header__title">
-        VIN Lookup: ${yearStr} ${escapeHtml(make)} ${escapeHtml(model)}
+        VIN Lookup: ${yearStr} ${escapeHtml(makeDisplay)} ${escapeHtml(model)}
       </h1>
       <div class="rr-meta-bar">
         <span class="rr-meta-bar__count">${recallCount} recall${recallCount !== 1 ? "s" : ""}</span>
@@ -66,7 +67,7 @@ export function vinPageTemplate({
         </div>
         <div>
           <div class="rr-label" style="margin-bottom: var(--space-2);">Vehicle</div>
-          <div style="font-size: var(--text-lg); font-weight: 600; color: var(--text-primary);">${yearStr} ${escapeHtml(make)} ${escapeHtml(model)}</div>
+          <div style="font-size: var(--text-lg); font-weight: 600; color: var(--text-primary);">${yearStr} ${escapeHtml(makeDisplay)} ${escapeHtml(model)}</div>
         </div>
       </div>
     </section>
@@ -81,12 +82,12 @@ export function vinPageTemplate({
         <path d="M20 33l8 8 16-16" stroke-dasharray="40" stroke-dashoffset="40" style="animation:rr-draw-path 0.5s var(--ease-mechanical) 0.7s forwards"/>
       </svg>
       <h2 id="good-news-title" class="rr-good-news__title">All Clear</h2>
-      <p class="rr-good-news__text">No safety recalls on record for the ${yearStr} ${escapeHtml(make)} ${escapeHtml(model)}.</p>
-      <a href="${yearPagePath}" class="rr-empty__action" style="margin-top: var(--space-6); display: inline-block;">View ${yearStr} ${escapeHtml(make)} ${escapeHtml(model)} details →</a>
+      <p class="rr-good-news__text">No safety recalls on record for the ${yearStr} ${escapeHtml(makeDisplay)} ${escapeHtml(model)}.</p>
+      <a href="${yearPagePath}" class="rr-empty__action" style="margin-top: var(--space-6); display: inline-block;">View ${yearStr} ${escapeHtml(makeDisplay)} ${escapeHtml(model)} details →</a>
     </section>
     ` : `
     <section class="rr-readout-list" style="margin-top: var(--space-12);">
-      <h2 class="sr-only">Recalls for ${yearStr} ${escapeHtml(make)} ${escapeHtml(model)}</h2>
+      <h2 class="sr-only">Recalls for ${yearStr} ${escapeHtml(makeDisplay)} ${escapeHtml(model)}</h2>
       ${cards}
     </section>
     `}
@@ -94,7 +95,7 @@ export function vinPageTemplate({
     ${recallCount > 0 ? `
     <section class="rr-vin-disclaimer" style="margin-top: var(--space-16); padding: var(--space-6); background: var(--surface-warning); border-radius: var(--radius-card); border: 1px solid var(--border-warning);">
       <p class="rr-body" style="margin: 0; font-size: var(--text-sm);">
-        <strong>Note:</strong> These results show <em>all</em> recalls for the ${yearStr} ${escapeHtml(make)} ${escapeHtml(model)}, not specifically for this VIN. Some may have already been repaired. To check which recalls are still open for <em>your</em> vehicle, contact a dealer or visit the <a href="https://www.nhtsa.gov/recalls" target="_blank" rel="noopener noreferrer">NHTSA recall page</a> with your VIN.
+        <strong>Note:</strong> These results show <em>all</em> recalls for the ${yearStr} ${escapeHtml(makeDisplay)} ${escapeHtml(model)}, not specifically for this VIN. Some may have already been repaired. To check which recalls are still open for <em>your</em> vehicle, contact a dealer or visit the <a href="https://www.nhtsa.gov/recalls" target="_blank" rel="noopener noreferrer">NHTSA recall page</a> with your VIN.
       </p>
     </section>
     ` : ""}
@@ -103,7 +104,7 @@ export function vinPageTemplate({
 
     <section style="margin-top: var(--space-12); padding-top: var(--space-8); border-top: 1px solid var(--border-subtle);">
       <a href="${yearPagePath}" class="rr-empty__action" style="display: inline-flex; align-items: center; gap: var(--space-2);">
-        View all ${yearStr} ${escapeHtml(make)} ${escapeHtml(model)} recalls →
+        View all ${yearStr} ${escapeHtml(makeDisplay)} ${escapeHtml(model)} recalls →
       </a>
     </section>
   `;

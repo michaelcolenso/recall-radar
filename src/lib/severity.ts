@@ -24,7 +24,6 @@ const SEVERITY_MAP: Record<string, SeverityLevel> = {
   // LOW — cosmetic or minor
   "LABEL": "LOW",
   "SEAT": "LOW",
-  "EXTERIOR LIGHTING": "LOW",
 };
 
 export function classifySeverity(component: string): SeverityLevel {

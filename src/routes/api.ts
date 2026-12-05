@@ -2,10 +2,10 @@ import { fetchRecallsByVin, parseRecallResults, type NhtsaRecall, type DecodedVi
 import { printChecklist } from "../templates/components/print-checklist";
 import { repairTemporalSummaries } from "../etl/temporal-summaries";
 import { Hono } from "hono";
-import type { Context } from "hono";
 import { z } from "zod";
 import { scoreAllVehicleYears, scoreAllVehicleYearsForMake } from "../lib/risk-score";
 import { displayMakeName } from "../lib/utils";
+import { requireAdminAuth } from "../lib/auth";
 
 export const apiRoutes = new Hono<{ Bindings: Env }>();
 
@@ -17,34 +17,22 @@ const IngestRequestSchema = z.object({
   deltaThresholdHours: z.number().int().optional(),
 });
 
-function requireAuth(c: Context): Response | null {
-  const auth = c.req.header("Authorization");
-  const token = c.env.ADMIN_TOKEN;
-  if (!auth || !token) {
-    return c.text("Unauthorized", 401);
-  }
-  const expected = `Bearer ${token}`;
-  if (auth.length !== expected.length) {
-    return c.text("Unauthorized", 401);
-  }
-  // Constant-time comparison to prevent timing attacks
-  const encoder = new TextEncoder();
-  const a = encoder.encode(auth);
-  const b = encoder.encode(expected);
-  let mismatch = 0;
-  for (let i = 0; i < a.length; i++) {
-    mismatch |= a[i] ^ b[i];
-  }
-  if (mismatch !== 0) {
-    return c.text("Unauthorized", 401);
-  }
-  return null;
-}
+const EnrichRequestSchema = z.object({
+  batchSize: z.number().int().min(1).max(100).optional(),
+  targetMake: z.string().trim().min(1).max(80).optional(),
+  concurrency: z.number().int().min(1).max(10).optional(),
+  maxBatches: z.number().int().min(1).max(250).optional(),
+});
+
+const MakeSlugBodySchema = z.object({
+  makeSlug: z.string().trim().min(1).max(80).regex(/^[a-z0-9-]+$/).optional(),
+});
 
 // GET /api/search?q=... — Public vehicle search (typeahead)
 apiRoutes.get("/search", async (c) => {
   const q = (c.req.query("q") || "").trim();
   if (!q || q.length < 2) {
+    c.header("Cache-Control", "public, max-age=300");
     return c.json({ results: [] });
   }
 
@@ -78,7 +66,8 @@ apiRoutes.get("/search", async (c) => {
      FROM vehicle_years vy
      JOIN models m ON m.id = vy.model_id
      JOIN makes mk ON mk.id = m.make_id
-     WHERE EXISTS (SELECT 1 FROM recalls r WHERE r.vehicle_year_id = vy.id)
+     WHERE m.vehicle_type = 'passenger'
+       AND EXISTS (SELECT 1 FROM recalls r WHERE r.vehicle_year_id = vy.id)
        AND ${yearTerms.map(() => "(mk.name || ' ' || m.name || ' ' || CAST(vy.year AS TEXT)) LIKE ?").join(' AND ')}
      ORDER BY mk.name, m.name, vy.year DESC LIMIT 5`,
   ).bind(...yearTerms).all<{ name: string; slug: string; type: string; make_name: string | null; make_slug: string | null; year: number | null }>();
@@ -94,12 +83,13 @@ apiRoutes.get("/search", async (c) => {
     return { label: `${r.year} ${displayMakeName(r.make_name ?? "")} ${r.name}`, sublabel: "Vehicle Year", href: `/${r.make_slug}/${r.slug}/${r.year}` };
   });
 
+  c.header("Cache-Control", "public, max-age=300");
   return c.json({ results });
 });
 
 // POST /api/admin/ingest — trigger IngestionWorkflow
 apiRoutes.post("/admin/ingest", async (c) => {
-  const denied = requireAuth(c);
+  const denied = requireAdminAuth(c);
   if (denied) return denied;
 
   const rawBody = await c.req.json().catch(() => ({}));
@@ -122,7 +112,7 @@ apiRoutes.post("/admin/ingest", async (c) => {
 
 // GET /api/admin/ingest/:id — workflow status
 apiRoutes.get("/admin/ingest/:id", async (c) => {
-  const denied = requireAuth(c);
+  const denied = requireAdminAuth(c);
   if (denied) return denied;
 
   const { id } = c.req.param();
@@ -137,14 +127,15 @@ apiRoutes.get("/admin/ingest/:id", async (c) => {
 
 // POST /api/admin/enrich — trigger EnrichmentWorkflow
 apiRoutes.post("/admin/enrich", async (c) => {
-  const denied = requireAuth(c);
+  const denied = requireAdminAuth(c);
   if (denied) return denied;
 
-  const body = await c.req.json<{
-    batchSize?: number;
-    targetMake?: string;
-    concurrency?: number;
-  }>().catch(() => ({}));
+  const rawBody = await c.req.json().catch(() => ({}));
+  const parsed = EnrichRequestSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    return c.json({ error: parsed.error.flatten() }, 400);
+  }
+  const body = parsed.data;
 
   const agentId = c.env.PIPELINE_AGENT.idFromName("singleton");
   const agent = c.env.PIPELINE_AGENT.get(agentId);
@@ -158,7 +149,7 @@ apiRoutes.post("/admin/enrich", async (c) => {
 
 // GET /api/admin/enrich/:id — workflow status
 apiRoutes.get("/admin/enrich/:id", async (c) => {
-  const denied = requireAuth(c);
+  const denied = requireAdminAuth(c);
   if (denied) return denied;
 
   const { id } = c.req.param();
@@ -173,7 +164,7 @@ apiRoutes.get("/admin/enrich/:id", async (c) => {
 
 // GET /api/admin/status — agent status
 apiRoutes.get("/admin/status", async (c) => {
-  const denied = requireAuth(c);
+  const denied = requireAdminAuth(c);
   if (denied) return denied;
 
   const agentId = c.env.PIPELINE_AGENT.idFromName("singleton");
@@ -184,7 +175,7 @@ apiRoutes.get("/admin/status", async (c) => {
 
 // GET /api/admin/backfill-status — progress of the historical backfill
 apiRoutes.get("/admin/backfill-status", async (c) => {
-  const denied = requireAuth(c);
+  const denied = requireAdminAuth(c);
   if (denied) return denied;
 
   const agentId = c.env.PIPELINE_AGENT.idFromName("singleton");
@@ -195,7 +186,7 @@ apiRoutes.get("/admin/backfill-status", async (c) => {
 
 // GET /api/admin/enrichment-stats — enrichment quality & coverage stats
 apiRoutes.get("/admin/enrichment-stats", async (c) => {
-  const denied = requireAuth(c);
+  const denied = requireAdminAuth(c);
   if (denied) return denied;
 
   const agentId = c.env.PIPELINE_AGENT.idFromName("singleton");
@@ -206,7 +197,7 @@ apiRoutes.get("/admin/enrichment-stats", async (c) => {
 
 // POST /api/admin/enrich/retry/:id — force re-enrich a specific recall
 apiRoutes.post("/admin/enrich/retry/:id", async (c) => {
-  const denied = requireAuth(c);
+  const denied = requireAdminAuth(c);
   if (denied) return denied;
 
   const recallId = Number(c.req.param("id"));
@@ -226,7 +217,7 @@ apiRoutes.post("/admin/enrich/retry/:id", async (c) => {
 
 // POST /api/admin/sync — sync workflow statuses
 apiRoutes.post("/admin/sync", async (c) => {
-  const denied = requireAuth(c);
+  const denied = requireAdminAuth(c);
   if (denied) return denied;
 
   const agentId = c.env.PIPELINE_AGENT.idFromName("singleton");
@@ -237,7 +228,7 @@ apiRoutes.post("/admin/sync", async (c) => {
 
 // POST /api/admin/prune — prune stale active workflows
 apiRoutes.post("/admin/prune", async (c) => {
-  const denied = requireAuth(c);
+  const denied = requireAdminAuth(c);
   if (denied) return denied;
 
   const agentId = c.env.PIPELINE_AGENT.idFromName("singleton");
@@ -248,10 +239,15 @@ apiRoutes.post("/admin/prune", async (c) => {
 
 // POST /api/admin/score — trigger risk score recalculation
 apiRoutes.post("/admin/score", async (c) => {
-  const denied = requireAuth(c);
+  const denied = requireAdminAuth(c);
   if (denied) return denied;
 
-  const body = await c.req.json().catch(() => ({ makeSlug: undefined })) as { makeSlug?: string };
+  const rawBody = await c.req.json().catch(() => ({}));
+  const parsed = MakeSlugBodySchema.safeParse(rawBody);
+  if (!parsed.success) {
+    return c.json({ error: parsed.error.flatten() }, 400);
+  }
+  const body = parsed.data;
   const startedAt = Date.now();
 
   try {
@@ -287,7 +283,7 @@ apiRoutes.post("/admin/score", async (c) => {
 
 // GET /api/admin/stats — DB stats
 apiRoutes.get("/admin/stats", async (c) => {
-  const denied = requireAuth(c);
+  const denied = requireAdminAuth(c);
   if (denied) return denied;
 
   const agentId = c.env.PIPELINE_AGENT.idFromName("singleton");
@@ -298,7 +294,7 @@ apiRoutes.get("/admin/stats", async (c) => {
 
 // GET /api/admin/affiliate-stats — clicks by partner/placement, last 30 days
 apiRoutes.get("/admin/affiliate-stats", async (c) => {
-  const denied = requireAuth(c);
+  const denied = requireAdminAuth(c);
   if (denied) return denied;
 
   const since = new Date(Date.now() - 30 * 24 * 3_600_000).toISOString();
@@ -326,7 +322,7 @@ apiRoutes.get("/admin/affiliate-stats", async (c) => {
 
 // GET /api/admin/alerts/stats — subscriber counts, signups, digest health
 apiRoutes.get("/admin/alerts/stats", async (c) => {
-  const denied = requireAuth(c);
+  const denied = requireAdminAuth(c);
   if (denied) return denied;
 
   const now = Date.now();
@@ -382,7 +378,7 @@ apiRoutes.get("/admin/alerts/stats", async (c) => {
 
 // POST /api/admin/alerts/digest — trigger the digest workflow manually
 apiRoutes.post("/admin/alerts/digest", async (c) => {
-  const denied = requireAuth(c);
+  const denied = requireAdminAuth(c);
   if (denied) return denied;
 
   const body = await c.req.json<{ dryRun?: boolean }>().catch(() => ({} as { dryRun?: boolean }));
@@ -394,6 +390,9 @@ apiRoutes.post("/admin/alerts/digest", async (c) => {
 
 // GET /api/vin-lookup — Public VIN recall lookup (proxies NHTSA)
 apiRoutes.get("/vin-lookup", async (c) => {
+  c.header("Cache-Control", "private, no-store");
+  c.header("X-Robots-Tag", "noindex, nofollow");
+
   const vin = (c.req.query("vin") || "").trim().toUpperCase();
   if (!vin || vin.length !== 17) {
     return c.json({ error: "Invalid VIN. Please provide a 17-character VIN." }, 400);
@@ -407,28 +406,33 @@ apiRoutes.get("/vin-lookup", async (c) => {
   const officialVinUrl="https://www.nhtsa.gov/recalls";
   let scope:"vin"|"model-year"="vin", rows:NhtsaRecall[], vehicle:DecodedVin|undefined;
   try {
-    const response=await fetch(`https://api.nhtsa.gov/recalls/recallsByVin?vin=${encodeURIComponent(vin)}`,{cf:{cacheTtl:3600}});
+    const response=await fetch(`https://api.nhtsa.gov/recalls/recallsByVin?vin=${encodeURIComponent(vin)}`);
     if(!response.ok) {await response.body?.cancel();throw new Error('VIN-specific service unavailable');}
     rows=parseRecallResults(await response.json());
   } catch {
     scope="model-year";
     try {
-      const decoded=await fetchRecallsByVin(vin);
+      const decoded=await fetchRecallsByVin(vin, c.env?.NHTSA_VIN_SESSION_TS, c.env?.NHTSA_VIN_SESSION_KEY);
       vehicle=decoded.vehicle;rows=decoded.recalls;
     } catch {
       return c.json({error:"We couldn't retrieve recall records. You can still check open recalls directly with NHTSA.",officialVinUrl},502);
     }
   }
   const recalls=rows.map(r=>({campaign:r.NHTSACampaignNumber,component:r.Component,summary:r.Summary,consequence:r.Consequence,remedy:r.Remedy,date:r.ReportReceivedDate}));
-  const label=vehicle ? `${vehicle.year} ${vehicle.make} ${vehicle.model} — VIN ${vin}` : `VIN ${vin}`;
+  const label=vehicle ? `${vehicle.year} ${displayMakeName(vehicle.make)} ${vehicle.model} — VIN ${vin}` : `VIN ${vin}`;
   return c.json({vin,scope,vehicle,officialVinUrl,recalls,count:recalls.length,checklistHtml:printChecklist(label,recalls.map(r=>({campaign:r.campaign,component:r.component||"Unspecified",remedy:r.remedy||""})))});
 
 });
 
 // Apply all migrations before repair; then ingest makes to discover missing aliases/years.
 apiRoutes.post("/admin/repair-models", async (c) => {
-  const denied = requireAuth(c); if (denied) return denied;
-  const body=await c.req.json<{makeSlug?:string}>().catch(()=>({makeSlug:undefined}));
+  const denied = requireAdminAuth(c); if (denied) return denied;
+  const rawBody = await c.req.json().catch(() => ({}));
+  const parsed = MakeSlugBodySchema.safeParse(rawBody);
+  if (!parsed.success) {
+    return c.json({ error: parsed.error.flatten() }, 400);
+  }
+  const body = parsed.data;
   const makes=body.makeSlug ? [{slug:body.makeSlug}] : (await c.env.DB.prepare('SELECT slug FROM makes').all<{slug:string}>()).results;
   const workflows=[];
   for(const make of makes) {
@@ -439,7 +443,7 @@ apiRoutes.post("/admin/repair-models", async (c) => {
 });
 
 apiRoutes.post("/admin/repair-summaries", async (c) => {
- const denied = requireAuth(c); if (denied) return denied;
+ const denied = requireAdminAuth(c); if (denied) return denied;
  const body=await c.req.json().catch(()=>({}));
  const parsed=z.object({afterId:z.number().int().min(0).default(0)}).safeParse(body);
  if(!parsed.success) return c.json({error:parsed.error.flatten()},400);

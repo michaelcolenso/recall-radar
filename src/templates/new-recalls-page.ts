@@ -10,7 +10,7 @@ const SEVERITY_FILTERS: Array<{ value: string; label: string }> = [
   { value: "HIGH", label: "High Priority" },
   { value: "MEDIUM", label: "Moderate" },
   { value: "LOW", label: "Low Priority" },
-  { value: "UNKNOWN", label: "Under Review" },
+  { value: "UNKNOWN", label: "Standard Filing" },
 ];
 
 export interface NewRecallRow {
@@ -111,7 +111,7 @@ export function newRecallsPageTemplate({ recalls, severity, page, totalPages, to
           <article class="rr-announced__item">
             ${severityBadge(a.severity_level)}
             <a href="/recall/${encodeURIComponent(a.campaign)}" class="rr-announced__link">
-              ${escapeHtml(a.make_name)} ${escapeHtml(a.model_name)} — ${escapeHtml(componentShort(a.component))}
+              ${escapeHtml([a.make_name, a.model_name].filter(Boolean).join(" "))} — ${escapeHtml(componentShort(a.component))}
             </a>
             ${a.report_received_date ? `<span class="rr-announced__date">Reported ${escapeHtml(a.report_received_date)}</span>` : ""}
           </article>

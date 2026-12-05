@@ -28,7 +28,7 @@ export function alertSignup({ make, makeSlug, model, modelSlug, year, turnstileS
   return `
     <aside class="rr-alert" aria-labelledby="rr-alert-title">
       <div class="rr-alert__title" id="rr-alert-title">Get Notified of New Recalls</div>
-      <p class="rr-alert__text">We check NHTSA weekly. If a new recall is issued for the ${vehicle}, we'll email you a plain-English explanation — free.</p>
+      <p class="rr-alert__text">We monitor NHTSA daily and send weekly alert emails. If a new recall is issued for the ${vehicle}, we'll send you a plain-English explanation — free.</p>
       <form id="${formId}" class="rr-alert__form" method="post" action="/api/alerts/subscribe">
         <input type="hidden" name="makeSlug" value="${escapeHtml(makeSlug)}"/>
         <input type="hidden" name="modelSlug" value="${escapeHtml(modelSlug)}"/>

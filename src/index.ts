@@ -7,9 +7,10 @@ import { eventRoutes } from "./routes/events";
 import { apiRoutes } from "./routes/api";
 import { adminRoutes } from "./routes/admin";
 import { seoRoutes } from "./routes/seo";
-import { wellKnownRoutes } from "./routes/well-known";
+import { wellKnownRoutes, rootWellKnownRoutes } from "./routes/well-known";
 import { goRoutes } from "./routes/go";
 import { alertRoutes } from "./routes/alerts";
+import { layout } from "./templates/layout";
 import { PipelineAgent } from "./agents/pipeline-agent";
 import { IngestionWorkflow } from "./workflows/ingestion-workflow";
 import { EnrichmentWorkflow } from "./workflows/enrichment-workflow";
@@ -19,10 +20,14 @@ import { ASSET_VERSION, DEFAULT_YEAR_START } from "./lib/constants";
 
 const app = new Hono<{ Bindings: Env }>();
 
-// Global error handler — returns a friendly 500 page for uncaught exceptions
+// Global error handler — JSON for API routes, friendly 500 page for HTML routes
 app.onError((err, c) => {
   console.error(JSON.stringify({ message: "unhandled error", path: c.req.path, error: err instanceof Error ? err.message : String(err) }));
-  const siteUrl = c.env.SITE_URL || "https://recalledrides.com";
+  if (c.req.path.startsWith("/api/")) {
+    return c.json({ error: "Internal server error" }, 500);
+  }
+  c.header("X-Robots-Tag", "noindex, nofollow");
+  c.header("Cache-Control", "no-store");
   return c.html(
     `<!doctype html>
 <html lang="en">
@@ -49,9 +54,37 @@ app.onError((err, c) => {
   );
 });
 
-// Security: HSTS, redirect HTTP→HTTPS, www→non-www, trailing-slash canonicalization
+// Styled 404 fallback so unmatched routes never fall through to bare plain text
+app.notFound((c) => {
+  if (c.req.path.startsWith("/api/")) {
+    return c.json({ error: "Not found" }, 404);
+  }
+  c.header("X-Robots-Tag", "noindex, nofollow");
+  c.header("Cache-Control", "no-store");
+  return c.html(
+    layout({
+      googleVerification: c.env.GOOGLE_SITE_VERIFICATION,
+      analyticsToken: c.env.CF_ANALYTICS_TOKEN,
+      title: "Page Not Found | Recalled Rides",
+      description: "This page could not be found. Browse vehicle recalls on Recalled Rides.",
+      noIndex: true,
+      body: `
+        <div class="rr-empty">
+          <h1 class="rr-empty__title">Page Not Found</h1>
+          <p class="rr-empty__text">We couldn't find that page. Try searching for a vehicle or browsing all makes.</p>
+          <a href="/" class="rr-empty__action">Browse All Makes</a>
+        </div>
+      `,
+    }),
+    404,
+  );
+});
+
+// Security: HSTS, CSP, frame/content protections, HTTP→HTTPS, www→non-www, canonical redirects
 app.use(async (c, next) => {
   c.header("Strict-Transport-Security", "max-age=31536000; includeSubDomains; preload");
+  c.header("X-Frame-Options", "DENY");
+  c.header("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
 
   // Turnstile (alert signup) needs challenges.cloudflare.com in script/frame/connect.
   // AdSense sources are only added once ADSENSE_CLIENT is configured.
@@ -98,8 +131,8 @@ app.use(async (c, next) => {
 });
 
 app.get("/b9d5420d355147c7941823e6fc9435c3.txt", (c) =>
-       c.text("b9d5420d355147c7941823e6fc9435c3", 200, { "Content-Type": "text/plain" })
-     );
+  c.text("b9d5420d355147c7941823e6fc9435c3", 200, { "Content-Type": "text/plain" })
+);
 app.route("/", eventRoutes);
 app.route("/", alertRoutes); // /api/alerts/* + /api/webhooks/resend (before apiRoutes' /api mount)
 app.route("/api", apiRoutes);
@@ -107,22 +140,35 @@ app.route("/", goRoutes);
 app.route("/", seoRoutes);
 app.route("/", adminRoutes);
 app.route("/.well-known", wellKnownRoutes);
-app.route("/", wellKnownRoutes);
+app.route("/", rootWellKnownRoutes);
+// Hono's route regex doesn't match `.svg` inside multi-param vehicle paths, so
+// handle /og/* via middleware after redirects and before pageRoutes.
+app.use("/og/*", async (c, next) => {
+  const og = await renderOgImage(c.env, c.req.path);
+  if (og) return og;
+  await next();
+});
 app.route("/", pageRoutes);
 
 const mcpHandler = RecallMcp.serve("/mcp", { binding: "RECALL_MCP" });
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext) {
-    const path = new URL(request.url).pathname;
-    if (path === "/mcp") {
-      return mcpHandler.fetch(request, env, ctx);
-    }
-    // Hono's `/og/:year{[0-9]+}.svg` pattern does not match, so the
-    // four-segment vehicle route 404s every social preview.
-    if (path.startsWith("/og/")) {
-      const og = await renderOgImage(env, path);
-      if (og) return og;
+    const url = new URL(request.url);
+    if (url.pathname === "/mcp") {
+      if (url.protocol === "http:") {
+        return Response.redirect(url.href.replace("http:", "https:"), 301);
+      }
+      if (url.hostname === "www.recalledrides.com") {
+        url.hostname = "recalledrides.com";
+        return Response.redirect(url.toString(), 301);
+      }
+      const res = await mcpHandler.fetch(request, env, ctx);
+      const headers = new Headers(res.headers);
+      headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains; preload");
+      headers.set("X-Content-Type-Options", "nosniff");
+      headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+      return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
     }
     return app.fetch(request, env, ctx);
   },

@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { getPartner, isPartnerEnabled } from "../lib/affiliates";
+import { countConversion, pageType, privacyOptOut } from "../lib/conversions";
 
 export const goRoutes = new Hono<{ Bindings: Env }>();
 
@@ -23,16 +24,22 @@ goRoutes.get("/go/:partner", (c) => {
   // No PII: only the first 8 VIN chars (world-manufacturer + descriptor, no serial).
   const vinPrefix = vin ? vin.slice(0, 8) : null;
 
-  c.executionCtx.waitUntil(
+  const writes: Promise<unknown>[] = [
     c.env.DB.prepare(
       `INSERT INTO affiliate_clicks (partner, placement, page_path, vin_prefix, referer, created_at)
        VALUES (?, ?, ?, ?, ?, ?)`,
     )
       .bind(partner.id, placement, pagePath || "", vinPrefix, referer, new Date().toISOString())
-      .run()
-      .catch((err) => {
-        console.error(JSON.stringify({ message: "affiliate click log failed", error: err instanceof Error ? err.message : String(err) }));
-      }),
+      .run(),
+  ];
+  if (!privacyOptOut(c.req.raw.headers)) {
+    writes.push(countConversion(c.env.DB, "affiliate_click", pageType(pagePath || "/")));
+  }
+
+  c.executionCtx.waitUntil(
+    Promise.all(writes).catch((err) => {
+      console.error(JSON.stringify({ message: "affiliate click log failed", error: err instanceof Error ? err.message : String(err) }));
+    }),
   );
 
   c.header("X-Robots-Tag", "noindex, nofollow");

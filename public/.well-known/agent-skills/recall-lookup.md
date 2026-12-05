@@ -14,6 +14,15 @@ GET /api/search?q={query}
 
 Returns typeahead results for makes, models, and vehicle years.
 
+### List Models or Years
+
+```
+GET /api/vehicles?make={make-slug}
+GET /api/vehicles?make={make-slug}&model={model-slug}
+```
+
+Returns JSON options (`{ options: [{ name, slug }] }`) for passenger models and model years with recall records.
+
 ### Browse Recalls by Vehicle
 
 ```
@@ -22,7 +31,7 @@ GET /{make-slug}/{model-slug}/{year}
 
 Example: `GET /toyota/camry/2020`
 
-Returns HTML page with all recalls for the specified vehicle. For programmatic access, use the same endpoints with `Accept: application/json`.
+Returns HTML page with all recalls for the specified vehicle. For agent-friendly Markdown output on page routes, pass `Accept: text/markdown`. For structured JSON tool access, connect to the read-only MCP server at `/mcp`.
 
 ## Response Format
 

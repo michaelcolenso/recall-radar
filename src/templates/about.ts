@@ -1,6 +1,7 @@
 import { escapeHtml } from "../lib/utils";
 
-export function aboutTemplate(siteUrl: string): string {
+export function aboutTemplate(_siteUrl: string, contactEmail?: string): string {
+  const email = contactEmail?.trim();
   return `
     <section class="rr-hero">
       <span class="rr-hero__marker" aria-hidden="true">ABOUT RECALLED RIDES</span>
@@ -12,7 +13,7 @@ export function aboutTemplate(siteUrl: string): string {
       <p>Recalled Rides is a high-precision diagnostic tool for vehicle safety. We aggregate complex regulatory data and manufacturer notices into a simplified, actionable interface. Every driver deserves immediate clarity on their vehicle's safety status.</p>
 
       <h2 class="rr-heading rr-heading--2" style="margin-top: var(--space-16);">Where Our Data Comes From</h2>
-      <p>All safety records are sourced directly from the <a href="https://www.nhtsa.gov/" target="_blank" rel="noopener noreferrer">National Highway Traffic Safety Administration (NHTSA)</a>, the U.S. government agency responsible for vehicle safety. We update our database weekly to ensure you have the latest recall information.</p>
+      <p>All safety records are sourced directly from the <a href="https://www.nhtsa.gov/" target="_blank" rel="noopener noreferrer">National Highway Traffic Safety Administration (NHTSA)</a>, the U.S. government agency responsible for vehicle safety. We refresh our database daily to ensure you have the latest recall information.</p>
 
       <h2 class="rr-heading rr-heading--2" style="margin-top: var(--space-16);">How We Simplify Recalls</h2>
       <p>We use AI to translate technical manufacturer language into plain-English summaries that anyone can understand. Every simplified record still links back to the original NHTSA text so you can verify the information yourself.</p>
@@ -28,10 +29,14 @@ export function aboutTemplate(siteUrl: string): string {
           <strong>Clear Labels:</strong> Simplified text is always marked. Original NHTSA language is never deleted.
         </li>
         <li style="margin-bottom: var(--space-4); border-left: 3px solid var(--accent); padding-left: var(--space-4);">
-          <div class="rr-label">Weekly Updates</div>
-          <strong>Always Current:</strong> Our database refreshes every week with new recalls and corrections.
+          <div class="rr-label">Daily Updates</div>
+          <strong>Always Current:</strong> Our database checks for new recalls and corrections daily.
         </li>
       </ul>
+
+      <h2 id="contact" class="rr-heading rr-heading--2" style="margin-top: var(--space-16);">Contact &amp; Data Requests</h2>
+      <p>Need to request email removal, report a data discrepancy, or ask a question about how Recalled Rides works?${email ? ` Email us at <a href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a> or open` : " Open"} a request on our public <a href="https://github.com/michaelcolenso/recall-radar/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a> tracker.</p>
+      <p>For urgent vehicle safety questions or to confirm open recalls on a specific VIN, contact your authorized dealer or NHTSA's Vehicle Safety Hotline at <a href="tel:18883274236">1-888-327-4236</a>.</p>
 
       <h2 class="rr-heading rr-heading--2" style="margin-top: var(--space-16);">Legal Notice</h2>
       <p>Recalled Rides is an independent site and is not affiliated with NHTSA or any vehicle manufacturer. Safety recalls are legally required to be repaired free of charge by authorized dealerships, regardless of warranty status.</p>

@@ -54,8 +54,8 @@ export function homeTemplate(
       ${makeLogoImg(m.slug, m.name, "rr-make-logo")}
       <div class="rr-card__title">${escapeHtml(m.name)}</div>
       <div class="rr-card__meta">
-        ${m.recall_count.toLocaleString()} RECALLS
-        · ${m.model_count.toLocaleString()} MODELS
+        ${m.recall_count.toLocaleString()} RECALL${m.recall_count !== 1 ? "S" : ""}
+        · ${m.model_count.toLocaleString()} MODEL${m.model_count !== 1 ? "S" : ""}
       </div>
     </a>
   `).join("")}
@@ -76,8 +76,8 @@ export function homeTemplate(
       <div class="rr-card__content">
         <div class="rr-card__title">${escapeHtml(m.make_name)} ${escapeHtml(m.model_name)}</div>
         <div class="rr-card__meta">
-          ${m.recall_count.toLocaleString()} RECALLS
-          · ${m.year_count.toLocaleString()} YEARS
+          ${m.recall_count.toLocaleString()} RECALL${m.recall_count !== 1 ? "S" : ""}
+          · ${m.year_count.toLocaleString()} YEAR${m.year_count !== 1 ? "S" : ""}
         </div>
       </div>
     </a>
@@ -92,8 +92,8 @@ export function homeTemplate(
       ${makeLogoImg(m.slug, m.name, "rr-make-logo")}
       <div class="rr-card__title">${escapeHtml(m.name)}</div>
       <div class="rr-card__meta">
-        ${m.recall_count.toLocaleString()} RECALLS
-        · ${m.model_count.toLocaleString()} MODELS
+        ${m.recall_count.toLocaleString()} RECALL${m.recall_count !== 1 ? "S" : ""}
+        · ${m.model_count.toLocaleString()} MODEL${m.model_count !== 1 ? "S" : ""}
       </div>
     </a>
   `).join("");
@@ -111,7 +111,7 @@ export function homeTemplate(
 
     <section class="rr-section-header" style="margin-bottom: var(--space-16);">
       <h2 class="rr-section-header__title">Your Car's Recall History in Plain English</h2>
-      <p class="rr-section-header__body">We track every NHTSA safety recall across 30 vehicle manufacturers — ${stats.recalls.toLocaleString()} recalls covering ${stats.vehicles.toLocaleString()} vehicles. Instead of government jargon, you get clear explanations of what went wrong, what the risk is, and exactly how to get it fixed — for free.</p>
+      <p class="rr-section-header__body">We track every NHTSA safety recall across ${stats.makes.toLocaleString()} vehicle manufacturers — ${stats.recalls.toLocaleString()} recalls covering ${stats.vehicles.toLocaleString()} vehicles. Instead of government jargon, you get clear explanations of what went wrong, what the risk is, and exactly how to get it fixed — for free.</p>
     </section>
 
     <section class="rr-stats">
