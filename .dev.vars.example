@@ -11,6 +11,9 @@ ADMIN_TOKEN=your-secret-admin-token
 # Google Search Console site verification (for <meta> tag)
 # GOOGLE_SITE_VERIFICATION=your-verification-string
 
+# Contact email displayed on /about for privacy/data deletion inquiries
+# CONTACT_EMAIL=privacy@recalledrides.com
+
 # Cloudflare Web Analytics token (privacy-friendly analytics)
 # CF_ANALYTICS_TOKEN=your-analytics-token
 
@@ -18,8 +21,8 @@ ADMIN_TOKEN=your-secret-admin-token
 # 1. Open https://www.nhtsa.gov/recalls in Chrome
 # 2. DevTools → Network, enter a VIN, look for byVinProxy request
 # 3. Copy timestamp= and key= query params
-# NHTSA_VIN_SESSION_TS=1781047536026
-# NHTSA_VIN_SESSION_KEY=-1073958914
+# NHTSA_VIN_SESSION_TS=<timestamp>
+# NHTSA_VIN_SESSION_KEY=<session-key>
 
 # ─── Monetization (Phases 1–3) ───────────────────────────────────
 

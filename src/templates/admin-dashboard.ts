@@ -9,6 +9,63 @@ function statLabel(k: string): string {
   return labels[k] ?? k;
 }
 
+const ADMIN_CSS = `
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f1f5f9; min-height: 100vh; }
+  a { color: #60a5fa; text-decoration: none; }
+  a:hover { color: #93c5fd; }
+  button { font: inherit; cursor: pointer; background: none; border: none; color: inherit; }
+  .hidden { display: none !important; }
+  .nav { background: #1e293b; border-bottom: 1px solid #334155; padding: 0.75rem 1rem; }
+  .nav-inner, .main { max-width: 64rem; margin: 0 auto; }
+  .nav-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+  .brand { display: flex; align-items: center; gap: 0.75rem; font-weight: 600; }
+  .sep { color: #64748b; }
+  .token-wrap { display: flex; align-items: center; gap: 0.5rem; }
+  .input, select { background: #334155; color: #f1f5f9; border: 1px solid #475569; border-radius: 0.375rem; padding: 0.5rem 0.75rem; font-size: 0.875rem; width: 100%; }
+  .token-input { width: 13rem; padding: 0.375rem 0.75rem; }
+  .input:focus, select:focus { outline: none; border-color: #3b82f6; }
+  .main { padding: 2rem 1rem; display: flex; flex-direction: column; gap: 2rem; }
+  .sec-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+  .sec-head h2 { margin: 0; font-size: 1.125rem; font-weight: 600; }
+  .grid-5 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.75rem; }
+  .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.75rem; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; }
+  .grid-2-tight { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+  .card { background: #1e293b; border: 1px solid #334155; border-radius: 0.5rem; padding: 1rem 1.25rem; }
+  .stat-val { font-size: 1.5rem; font-weight: 700; color: #ffffff; }
+  .stat-val-sm { font-size: 1.125rem; font-weight: 700; color: #ffffff; word-break: break-word; }
+  .stat-lbl { font-size: 0.75rem; color: #94a3b8; margin-top: 0.25rem; }
+  .form-stack { display: flex; flex-direction: column; gap: 0.75rem; }
+  .field-lbl { display: block; font-size: 0.75rem; color: #94a3b8; margin-bottom: 0.25rem; }
+  .muted { color: #64748b; }
+  .btn-primary, .btn-emerald { width: 100%; border-radius: 0.375rem; padding: 0.5rem 1rem; font-size: 0.875rem; font-weight: 500; color: #ffffff; }
+  .btn-primary { background: #2563eb; }
+  .btn-primary:hover { background: #3b82f6; }
+  .btn-emerald { background: #059669; }
+  .btn-emerald:hover { background: #10b981; }
+  .link-btn { font-size: 0.875rem; color: #60a5fa; }
+  .link-btn:hover { color: #93c5fd; }
+  .link-btn-muted { font-size: 0.875rem; color: #94a3b8; }
+  .err { color: #f87171; font-size: 0.875rem; margin-top: 0.5rem; }
+  .ok-box { background: rgba(51,65,85,0.5); border-radius: 0.375rem; padding: 0.75rem; font-size: 0.75rem; margin-top: 0.75rem; }
+  .ok-title { color: #34d399; font-weight: 600; margin: 0 0 0.25rem; }
+  .mono { font-family: ui-monospace, monospace; word-break: break-all; }
+  .table-wrap { background: #1e293b; border: 1px solid #334155; border-radius: 0.5rem; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+  thead { background: rgba(51,65,85,0.5); color: #94a3b8; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  th, td { padding: 0.75rem 1rem; text-align: left; border-top: 1px solid #334155; }
+  thead th { border-top: none; }
+  .badge { display: inline-block; padding: 0.125rem 0.5rem; border-radius: 0.25rem; font-size: 0.75rem; font-weight: 500; }
+  .b-blue { background: #1e3a8a; color: #93c5fd; }
+  .b-green { background: #064e3b; color: #6ee7b7; }
+  .b-yellow { background: #713f12; color: #fde047; }
+  .b-orange { background: #7c2d12; color: #fdba74; }
+  .b-red { background: #7f1d1d; color: #fca5a5; }
+  .b-slate { background: #334155; color: #cbd5e1; }
+  pre { margin: 0.5rem 0 0; white-space: pre-wrap; color: #cbd5e1; font-size: 0.75rem; }
+`;
+
 export function adminDashboard(): string {
   return `<!doctype html>
 <html lang="en">
@@ -17,84 +74,80 @@ export function adminDashboard(): string {
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
   <title>Recalled Rides Admin</title>
   <meta name="robots" content="noindex,nofollow"/>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <style>${ADMIN_CSS}</style>
 </head>
-<body class="bg-slate-900 text-slate-100 min-h-screen">
+<body>
 
-<nav class="bg-slate-800 border-b border-slate-700 px-4 py-3">
-  <div class="max-w-5xl mx-auto flex items-center justify-between">
-    <div class="flex items-center gap-3">
-      <a href="/" class="text-blue-400 hover:text-blue-300 text-sm">← Site</a>
-      <span class="text-slate-500">/</span>
-      <span class="font-semibold text-white">Recalled Rides Admin</span>
+<nav class="nav">
+  <div class="nav-inner">
+    <div class="brand">
+      <a href="/">← Site</a>
+      <span class="sep">/</span>
+      <span>Recalled Rides Admin</span>
     </div>
-    <div class="flex items-center gap-2">
+    <div class="token-wrap">
       <input
         id="token-input"
         type="password"
         placeholder="Admin token"
-        class="bg-slate-700 border border-slate-600 rounded px-3 py-1.5 text-sm w-52 focus:outline-none focus:border-blue-500"
+        class="input token-input"
+        aria-label="Admin token"
       />
-      <span id="token-status" class="text-xs text-slate-500"></span>
+      <span id="token-status" class="stat-lbl"></span>
     </div>
   </div>
 </nav>
 
-<main class="max-w-5xl mx-auto px-4 py-8 space-y-8">
+<main class="main">
 
-  <!-- Stats -->
   <section>
-    <div class="flex items-center justify-between mb-4">
-      <h2 class="text-lg font-semibold">Database Stats</h2>
-      <button id="refresh-btn" class="text-sm text-blue-400 hover:text-blue-300">Refresh</button>
+    <div class="sec-head">
+      <h2>Database Stats</h2>
+      <button id="refresh-btn" class="link-btn">Refresh</button>
     </div>
-    <div id="stats-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+    <div id="stats-grid" class="grid-5">
       ${['makes','models','vehicleYears','recalls','enrichment'].map(k => `
-      <div class="bg-slate-800 rounded-lg p-4 border border-slate-700">
-        <div id="stat-${k}" class="text-2xl font-bold text-white">—</div>
-        <div class="text-xs text-slate-400 mt-1">${statLabel(k)}</div>
+      <div class="card">
+        <div id="stat-${k}" class="stat-val">—</div>
+        <div class="stat-lbl">${statLabel(k)}</div>
       </div>`).join('')}
     </div>
-    <p id="stats-error" class="text-red-400 text-sm mt-2 hidden"></p>
+    <p id="stats-error" class="err hidden"></p>
   </section>
 
-  <!-- Enrichment Quality -->
   <section>
-    <div class="flex items-center justify-between mb-4">
-      <h2 class="text-lg font-semibold">Enrichment Quality</h2>
-      <button id="enrich-stats-btn" class="text-sm text-blue-400 hover:text-blue-300">Load</button>
+    <div class="sec-head">
+      <h2>Enrichment Quality</h2>
+      <button id="enrich-stats-btn" class="link-btn">Load</button>
     </div>
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="enrich-stats-grid">
-      <div class="bg-slate-800 rounded-lg p-4 border border-slate-700">
-        <div id="enrich-cov" class="text-2xl font-bold text-white">—</div>
-        <div class="text-xs text-slate-400 mt-1">Coverage</div>
+    <div class="grid-4" id="enrich-stats-grid">
+      <div class="card">
+        <div id="enrich-cov" class="stat-val">—</div>
+        <div class="stat-lbl">Coverage</div>
       </div>
-      <div class="bg-slate-800 rounded-lg p-4 border border-slate-700">
-        <div id="enrich-avg" class="text-2xl font-bold text-white">—</div>
-        <div class="text-xs text-slate-400 mt-1">Avg Quality</div>
+      <div class="card">
+        <div id="enrich-avg" class="stat-val">—</div>
+        <div class="stat-lbl">Avg Quality</div>
       </div>
-      <div class="bg-slate-800 rounded-lg p-4 border border-slate-700">
-        <div id="enrich-model" class="text-lg font-bold text-white">—</div>
-        <div class="text-xs text-slate-400 mt-1">Primary Model</div>
+      <div class="card">
+        <div id="enrich-model" class="stat-val-sm">—</div>
+        <div class="stat-lbl">Primary Model</div>
       </div>
-      <div class="bg-slate-800 rounded-lg p-4 border border-slate-700">
-        <div id="enrich-fail" class="text-2xl font-bold text-white">—</div>
-        <div class="text-xs text-slate-400 mt-1">Pending Failures</div>
+      <div class="card">
+        <div id="enrich-fail" class="stat-val">—</div>
+        <div class="stat-lbl">Pending Failures</div>
       </div>
     </div>
-    <p id="enrich-stats-error" class="text-red-400 text-sm mt-2 hidden"></p>
+    <p id="enrich-stats-error" class="err hidden"></p>
   </section>
 
-  <!-- Actions -->
-  <section class="grid md:grid-cols-2 gap-6">
-
-    <!-- Ingestion -->
-    <div class="bg-slate-800 rounded-lg p-5 border border-slate-700">
-      <h2 class="font-semibold mb-4">Trigger Ingestion</h2>
-      <form id="ingest-form" class="space-y-3">
+  <section class="grid-2">
+    <div class="card">
+      <h2 style="margin:0 0 1rem;font-size:1rem;">Trigger Ingestion</h2>
+      <form id="ingest-form" class="form-stack">
         <div>
-          <label class="block text-xs text-slate-400 mb-1">Mode</label>
-          <select name="mode" class="w-full bg-slate-700 border border-slate-600 rounded px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+          <label class="field-lbl">Mode</label>
+          <select name="mode">
             <option value="backfill">backfill — full history 2015→present</option>
             <option value="delta">delta — only stale records</option>
             <option value="full">full — all popular makes (recent years)</option>
@@ -103,110 +156,102 @@ export function adminDashboard(): string {
           </select>
         </div>
         <div>
-          <label class="block text-xs text-slate-400 mb-1">Target Make <span class="text-slate-500">(optional, for single-make)</span></label>
-          <input name="targetMake" type="text" placeholder="e.g. Toyota" class="w-full bg-slate-700 border border-slate-600 rounded px-3 py-2 text-sm focus:outline-none focus:border-blue-500"/>
+          <label class="field-lbl">Target Make <span class="muted">(optional, for single-make)</span></label>
+          <input name="targetMake" type="text" placeholder="e.g. Toyota" class="input"/>
         </div>
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid-2-tight">
           <div>
-            <label class="block text-xs text-slate-400 mb-1">Year Start</label>
-            <input name="yearStart" type="number" placeholder="2015" class="w-full bg-slate-700 border border-slate-600 rounded px-3 py-2 text-sm focus:outline-none focus:border-blue-500"/>
+            <label class="field-lbl">Year Start</label>
+            <input name="yearStart" type="number" placeholder="2015" class="input"/>
           </div>
           <div>
-            <label class="block text-xs text-slate-400 mb-1">Year End</label>
-            <input name="yearEnd" type="number" placeholder="2026" class="w-full bg-slate-700 border border-slate-600 rounded px-3 py-2 text-sm focus:outline-none focus:border-blue-500"/>
+            <label class="field-lbl">Year End</label>
+            <input name="yearEnd" type="number" placeholder="2026" class="input"/>
           </div>
         </div>
         <div>
-          <label class="block text-xs text-slate-400 mb-1">Delta Threshold <span class="text-slate-500">(hours, for delta mode — default 144)</span></label>
-          <input name="deltaThresholdHours" type="number" placeholder="144" class="w-full bg-slate-700 border border-slate-600 rounded px-3 py-2 text-sm focus:outline-none focus:border-blue-500"/>
+          <label class="field-lbl">Delta Threshold <span class="muted">(hours, for delta mode — default 144)</span></label>
+          <input name="deltaThresholdHours" type="number" placeholder="144" class="input"/>
         </div>
-        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-500 text-white rounded px-4 py-2 text-sm font-medium transition-colors">
-          Run Ingestion
-        </button>
+        <button type="submit" class="btn-primary">Run Ingestion</button>
       </form>
-      <div id="ingest-result" class="mt-3 hidden"></div>
+      <div id="ingest-result" class="hidden"></div>
     </div>
 
-    <!-- Enrichment -->
-    <div class="bg-slate-800 rounded-lg p-5 border border-slate-700">
-      <h2 class="font-semibold mb-4">Trigger Enrichment</h2>
-      <form id="enrich-form" class="space-y-3">
+    <div class="card">
+      <h2 style="margin:0 0 1rem;font-size:1rem;">Trigger Enrichment</h2>
+      <form id="enrich-form" class="form-stack">
         <div>
-          <label class="block text-xs text-slate-400 mb-1">Batch Size</label>
-          <input name="batchSize" type="number" placeholder="50" value="50" class="w-full bg-slate-700 border border-slate-600 rounded px-3 py-2 text-sm focus:outline-none focus:border-blue-500"/>
+          <label class="field-lbl">Batch Size</label>
+          <input name="batchSize" type="number" placeholder="8" value="8" class="input"/>
         </div>
         <div>
-          <label class="block text-xs text-slate-400 mb-1">Target Make <span class="text-slate-500">(optional)</span></label>
-          <input name="targetMake" type="text" placeholder="e.g. Ford" class="w-full bg-slate-700 border border-slate-600 rounded px-3 py-2 text-sm focus:outline-none focus:border-blue-500"/>
+          <label class="field-lbl">Target Make <span class="muted">(optional)</span></label>
+          <input name="targetMake" type="text" placeholder="e.g. Ford" class="input"/>
         </div>
         <div>
-          <label class="block text-xs text-slate-400 mb-1">Concurrency</label>
-          <input name="concurrency" type="number" placeholder="3" value="3" class="w-full bg-slate-700 border border-slate-600 rounded px-3 py-2 text-sm focus:outline-none focus:border-blue-500"/>
+          <label class="field-lbl">Concurrency</label>
+          <input name="concurrency" type="number" placeholder="3" value="3" class="input"/>
         </div>
-        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white rounded px-4 py-2 text-sm font-medium transition-colors">
-          Run Enrichment
-        </button>
+        <button type="submit" class="btn-emerald">Run Enrichment</button>
       </form>
-      <div id="enrich-result" class="mt-3 hidden"></div>
+      <div id="enrich-result" class="hidden"></div>
     </div>
-
-  </section>
-
-  <!-- Recent Runs -->
-  <!-- Monetization -->
-  <section>
-    <div class="flex items-center justify-between mb-4">
-      <h2 class="text-lg font-semibold">Monetization</h2>
-      <button id="money-btn" class="text-sm text-blue-400 hover:text-blue-300">Load</button>
-    </div>
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-      <div class="bg-slate-800 rounded-lg p-4 border border-slate-700">
-        <div id="money-clicks" class="text-2xl font-bold text-white">—</div>
-        <div class="text-xs text-slate-400 mt-1">Affiliate Clicks (30d)</div>
-      </div>
-      <div class="bg-slate-800 rounded-lg p-4 border border-slate-700">
-        <div id="money-subs" class="text-2xl font-bold text-white">—</div>
-        <div class="text-xs text-slate-400 mt-1">Active Subscribers</div>
-      </div>
-      <div class="bg-slate-800 rounded-lg p-4 border border-slate-700">
-        <div id="money-signups" class="text-2xl font-bold text-white">—</div>
-        <div class="text-xs text-slate-400 mt-1">Signups (7d)</div>
-      </div>
-      <div class="bg-slate-800 rounded-lg p-4 border border-slate-700">
-        <div id="money-digest" class="text-lg font-bold text-white">—</div>
-        <div class="text-xs text-slate-400 mt-1">Last Digest</div>
-      </div>
-    </div>
-    <div id="money-detail" class="text-xs text-slate-400 mt-2"></div>
-    <p id="money-error" class="text-red-400 text-sm mt-2 hidden"></p>
   </section>
 
   <section>
-    <div class="flex items-center justify-between mb-4">
-      <h2 class="text-lg font-semibold">Recent Pipeline Runs</h2>
-      <div class="flex items-center gap-2">
-        <button id="sync-btn" class="text-sm text-blue-400 hover:text-blue-300">Sync Status</button>
-        <span class="text-slate-600">·</span>
-        <button id="prune-btn" class="text-sm text-slate-500 hover:text-slate-400">Prune Stale</button>
+    <div class="sec-head">
+      <h2>Monetization</h2>
+      <button id="money-btn" class="link-btn">Load</button>
+    </div>
+    <div class="grid-4">
+      <div class="card">
+        <div id="money-clicks" class="stat-val">—</div>
+        <div class="stat-lbl">Affiliate Clicks (30d)</div>
+      </div>
+      <div class="card">
+        <div id="money-subs" class="stat-val">—</div>
+        <div class="stat-lbl">Active Subscribers</div>
+      </div>
+      <div class="card">
+        <div id="money-signups" class="stat-val">—</div>
+        <div class="stat-lbl">Signups (7d)</div>
+      </div>
+      <div class="card">
+        <div id="money-digest" class="stat-val-sm">—</div>
+        <div class="stat-lbl">Last Digest</div>
       </div>
     </div>
-    <div class="bg-slate-800 rounded-lg border border-slate-700 overflow-hidden">
-      <table class="w-full text-sm">
-        <thead class="bg-slate-700/50 text-slate-400 text-xs uppercase tracking-wide">
+    <div id="money-detail" class="stat-lbl"></div>
+    <p id="money-error" class="err hidden"></p>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <h2>Recent Pipeline Runs</h2>
+      <div style="display:flex;align-items:center;gap:0.5rem;">
+        <button id="sync-btn" class="link-btn">Sync Status</button>
+        <span class="sep">·</span>
+        <button id="prune-btn" class="link-btn-muted">Prune Stale</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
           <tr>
-            <th class="px-4 py-3 text-left">Workflow ID</th>
-            <th class="px-4 py-3 text-left">Type</th>
-            <th class="px-4 py-3 text-left">Status</th>
-            <th class="px-4 py-3 text-left">Started</th>
-            <th class="px-4 py-3 text-left">Completed</th>
+            <th>Workflow ID</th>
+            <th>Type</th>
+            <th>Status</th>
+            <th>Started</th>
+            <th>Completed</th>
           </tr>
         </thead>
         <tbody id="runs-tbody">
-          <tr><td colspan="5" class="px-4 py-6 text-center text-slate-500">Loading…</td></tr>
+          <tr><td colspan="5" style="text-align:center;" class="muted">Enter your admin token above to load pipeline runs.</td></tr>
         </tbody>
       </table>
     </div>
-    <p id="runs-error" class="text-red-400 text-sm mt-2 hidden"></p>
+    <p id="runs-error" class="err hidden"></p>
   </section>
 
 </main>
@@ -224,7 +269,6 @@ export function adminDashboard(): string {
     return { 'Authorization': 'Bearer ' + getToken(), 'Content-Type': 'application/json' };
   }
 
-  // Token persistence
   tokenInput.value = getToken();
   tokenInput.addEventListener('change', () => {
     localStorage.setItem(TOKEN_KEY, tokenInput.value.trim());
@@ -233,10 +277,10 @@ export function adminDashboard(): string {
     loadAll();
   });
 
-  // Stats
   async function loadStats() {
     const err = document.getElementById('stats-error');
     err.classList.add('hidden');
+    if (!getToken()) { showStatsError('Enter your admin token above.'); return; }
     try {
       const r = await fetch('/api/admin/stats', { headers: headers() });
       if (r.status === 401) { showStatsError('Unauthorized — check your token.'); return; }
@@ -247,7 +291,7 @@ export function adminDashboard(): string {
       document.getElementById('stat-vehicleYears').textContent = fmt(d.vehicleYears);
       document.getElementById('stat-recalls').textContent = fmt(d.recalls);
       document.getElementById('stat-enrichment').textContent = (d.enrichmentCoverage ?? 0) + '%';
-    } catch (e) {
+    } catch {
       showStatsError('Network error');
     }
   }
@@ -258,36 +302,35 @@ export function adminDashboard(): string {
     err.classList.remove('hidden');
   }
 
-  // Recent runs
   async function loadRuns() {
     const tbody = document.getElementById('runs-tbody');
     const err = document.getElementById('runs-error');
     err.classList.add('hidden');
+    if (!getToken()) return;
     try {
       const r = await fetch('/api/admin/status', { headers: headers() });
-      if (r.status === 401) { tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-6 text-center text-red-400">Unauthorized</td></tr>'; return; }
-      if (!r.ok) { tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-6 text-center text-slate-500">Error ' + r.status + '</td></tr>'; return; }
+      if (r.status === 401) { tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;" class="err">Unauthorized</td></tr>'; return; }
+      if (!r.ok) { tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;" class="muted">Error ' + r.status + '</td></tr>'; return; }
       const d = await r.json();
       const runs = d.recentRuns || [];
       if (!runs.length) {
-        tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-6 text-center text-slate-500">No runs yet</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;" class="muted">No runs yet</td></tr>';
         return;
       }
       tbody.innerHTML = runs.map(run => \`
-        <tr class="border-t border-slate-700 hover:bg-slate-700/30">
-          <td class="px-4 py-3 font-mono text-xs text-slate-300 truncate max-w-xs">\${escHtml(run.workflow_id || run.id || '—')}</td>
-          <td class="px-4 py-3">\${typeBadge(run.type)}</td>
-          <td class="px-4 py-3">\${statusBadge(run.status)}</td>
-          <td class="px-4 py-3 text-slate-400 text-xs">\${fmtDate(run.started_at)}</td>
-          <td class="px-4 py-3 text-slate-400 text-xs">\${run.completed_at ? fmtDate(run.completed_at) : '—'}</td>
+        <tr>
+          <td class="mono" style="font-size:0.75rem;">\${escHtml(run.workflow_id || run.id || '—')}</td>
+          <td>\${typeBadge(run.type)}</td>
+          <td>\${statusBadge(run.status)}</td>
+          <td class="muted" style="font-size:0.75rem;">\${fmtDate(run.started_at)}</td>
+          <td class="muted" style="font-size:0.75rem;">\${run.completed_at ? fmtDate(run.completed_at) : '—'}</td>
         </tr>
       \`).join('');
-    } catch (e) {
-      tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-6 text-center text-slate-500">Network error</td></tr>';
+    } catch {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;" class="muted">Network error</td></tr>';
     }
   }
 
-  // Trigger ingestion
   document.getElementById('ingest-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const fd = new FormData(e.target);
@@ -303,12 +346,11 @@ export function adminDashboard(): string {
       if (r.status === 401) { showResult('ingest', 'Unauthorized — check your token.', 'error'); return; }
       showResult('ingest', d, r.ok ? 'ok' : 'error');
       if (r.ok) loadRuns();
-    } catch (e) {
+    } catch {
       showResult('ingest', 'Network error', 'error');
     }
   });
 
-  // Trigger enrichment
   document.getElementById('enrich-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const fd = new FormData(e.target);
@@ -323,7 +365,7 @@ export function adminDashboard(): string {
       if (r.status === 401) { showResult('enrich', 'Unauthorized — check your token.', 'error'); return; }
       showResult('enrich', d, r.ok ? 'ok' : 'error');
       if (r.ok) loadRuns();
-    } catch (e) {
+    } catch {
       showResult('enrich', 'Network error', 'error');
     }
   });
@@ -332,48 +374,55 @@ export function adminDashboard(): string {
     const el = document.getElementById(prefix + '-result');
     el.classList.remove('hidden');
     if (state === 'running') {
-      el.innerHTML = '<p class="text-slate-400 text-sm">Starting…</p>';
+      el.innerHTML = '<p class="stat-lbl">Starting…</p>';
     } else if (state === 'error') {
       const msg = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
-      el.innerHTML = '<p class="text-red-400 text-sm">' + escHtml(msg) + '</p>';
+      el.innerHTML = '<p class="err">' + escHtml(msg) + '</p>';
     } else {
       const wfId = data.workflowId || '';
       const type = prefix === 'ingest' ? 'ingest' : 'enrich';
       el.innerHTML = \`
-        <div class="bg-slate-700/50 rounded p-3 text-xs space-y-1">
-          <p class="text-emerald-400 font-medium">Workflow started</p>
-          <p class="text-slate-300 font-mono break-all">\${escHtml(wfId)}</p>
-          \${wfId ? \`<a href="/api/admin/\${type}/\${encodeURIComponent(wfId)}" target="_blank" class="text-blue-400 hover:text-blue-300 underline">Check status →</a>\` : ''}
+        <div class="ok-box">
+          <p class="ok-title">Workflow started</p>
+          <p class="mono" style="margin:0 0 0.5rem;">\${escHtml(wfId)}</p>
+          \${wfId ? \`<button type="button" class="link-btn" data-status-url="/api/admin/\${type}/\${encodeURIComponent(wfId)}">Check status →</button><pre class="hidden"></pre>\` : ''}
         </div>
       \`;
+      const btn = el.querySelector('[data-status-url]');
+      if (btn) {
+        btn.addEventListener('click', async () => {
+          const pre = el.querySelector('pre');
+          pre.classList.remove('hidden');
+          pre.textContent = 'Checking…';
+          try {
+            const resp = await fetch(btn.getAttribute('data-status-url'), { headers: headers() });
+            pre.textContent = JSON.stringify(await resp.json(), null, 2);
+          } catch {
+            pre.textContent = 'Failed to fetch workflow status.';
+          }
+        });
+      }
     }
   }
 
-  // Helpers
   function fmt(n) { return n == null ? '—' : Number(n).toLocaleString(); }
   function fmtDate(s) { if (!s) return '—'; try { return new Date(s).toLocaleString(); } catch { return s; } }
   function escHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
   function typeBadge(t) {
-    const cls = t === 'ingestion' ? 'bg-blue-900 text-blue-300' : 'bg-emerald-900 text-emerald-300';
-    return \`<span class="px-2 py-0.5 rounded text-xs font-medium \${cls}">\${escHtml(t || '—')}</span>\`;
+    const cls = t === 'ingestion' ? 'b-blue' : 'b-green';
+    return \`<span class="badge \${cls}">\${escHtml(t || '—')}</span>\`;
   }
 
   function statusBadge(s) {
-    const map = { started: 'bg-yellow-900 text-yellow-300', completed: 'bg-emerald-900 text-emerald-300', 'completed-with-errors': 'bg-orange-900 text-orange-300', failed: 'bg-red-900 text-red-300' };
-    const cls = map[s] || 'bg-slate-700 text-slate-300';
-    return \`<span class="px-2 py-0.5 rounded text-xs font-medium \${cls}">\${escHtml(s || '—')}</span>\`;
+    const map = { started: 'b-yellow', completed: 'b-green', 'completed-with-errors': 'b-orange', failed: 'b-red' };
+    const cls = map[s] || 'b-slate';
+    return \`<span class="badge \${cls}">\${escHtml(s || '—')}</span>\`;
   }
 
-  function statLabel(k) {
-    return { makes:'Makes', models:'Models', vehicleYears:'Vehicle Years', recalls:'Recalls', enrichment:'Enriched' }[k] || k;
-  }
-
-  // Sync workflow statuses
   document.getElementById('sync-btn').addEventListener('click', async () => {
     const btn = document.getElementById('sync-btn');
     btn.textContent = 'Syncing…';
-    btn.classList.add('text-slate-400');
     try {
       const r = await fetch('/api/admin/sync', { method: 'POST', headers: headers() });
       const d = await r.json();
@@ -381,11 +430,10 @@ export function adminDashboard(): string {
     } catch {
       btn.textContent = 'Error';
     }
-    setTimeout(() => { btn.textContent = 'Sync Status'; btn.classList.remove('text-slate-400'); }, 2500);
+    setTimeout(() => { btn.textContent = 'Sync Status'; }, 2500);
     loadRuns();
   });
 
-  // Prune stale workflows
   document.getElementById('prune-btn').addEventListener('click', async () => {
     const btn = document.getElementById('prune-btn');
     btn.textContent = 'Pruning…';
@@ -400,7 +448,6 @@ export function adminDashboard(): string {
     loadRuns();
   });
 
-  // Enrichment quality stats
   async function loadEnrichStats() {
     const err = document.getElementById('enrich-stats-error');
     err.classList.add('hidden');
@@ -420,7 +467,6 @@ export function adminDashboard(): string {
   }
   document.getElementById('enrich-stats-btn').addEventListener('click', loadEnrichStats);
 
-  // Monetization (affiliate clicks + alert subscribers)
   async function loadMoneyStats() {
     const err = document.getElementById('money-error');
     err.classList.add('hidden');
@@ -447,7 +493,7 @@ export function adminDashboard(): string {
         parts.push('Complaint rate: ' + ((alerts.complaintRate ?? 0) * 100).toFixed(2) + '%');
         document.getElementById('money-detail').textContent = parts.join(' · ');
       }
-    } catch (e) {
+    } catch {
       err.textContent = 'Network error';
       err.classList.remove('hidden');
     }
@@ -457,7 +503,7 @@ export function adminDashboard(): string {
   document.getElementById('refresh-btn').addEventListener('click', loadAll);
 
   function loadAll() { loadStats(); loadRuns(); }
-  loadAll();
+  if (getToken()) loadAll();
 </script>
 </body>
 </html>`;

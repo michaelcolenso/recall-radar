@@ -12,8 +12,8 @@ export function privacyPageTemplate(siteUrl: string): string {
       <h2>The short version</h2>
       <p>Recalled Rides is a free vehicle-recall lookup site. You can use every page without creating an account or giving us any personal information. The data we collect is described below.</p>
 
-      <h2>1. VIN lookups — not stored</h2>
-      <p>When you check a VIN, the number is passed directly to the U.S. National Highway Traffic Safety Administration (NHTSA) API to fetch recall results. We do not log, store, or share your VIN, and VIN lookups are not tied to you in any way.</p>
+      <h2>1. VIN lookups — not stored or cached</h2>
+      <p>When you check a VIN, the number is passed directly to the U.S. National Highway Traffic Safety Administration (NHTSA) API to fetch recall results. We do not log, cache, index, store, or share your VIN, and VIN lookups are not tied to you in any way.</p>
 
       <h2>2. Recall alert subscriptions</h2>
       <p>If you sign up for recall alerts, we store your email address, the vehicle you subscribed to, and a hashed (irreversible) fingerprint of your IP address used only to prevent abuse of the signup form. We use your email address exclusively to:</p>
@@ -30,11 +30,11 @@ export function privacyPageTemplate(siteUrl: string): string {
       <p>We count page views, completed vehicle searches, VIN lookup attempts and results, dealer clicks and recall-checklist print attempts in daily totals by page type. These counters store no VIN, search text, URL, IP address, email, cookie, visitor ID or browser fingerprint. Counts are events rather than unique people or confirmed repairs. We honor browser Do Not Track and Global Privacy Control signals. Cloudflare Web Analytics may also be used when configured; it does not use cookies or track you across sites. Recalled Rides sets no advertising or tracking cookies of its own. If we display ads in the future, the ad network's own policies will apply and this page will be updated first.</p>
 
       <h2>Data requests &amp; deletion</h2>
-      <p>To unsubscribe, use the link in any alert email — it works instantly. To have your email address removed entirely from our records, or for any other privacy question, contact us via the address on our <a href="/about">About page</a>.</p>
+      <p>To unsubscribe, use the link in any alert email — it works instantly. To have your email address removed entirely from our records, or for any other privacy question, contact us via the <a href="/about#contact">About page</a>.</p>
 
       <h2>Changes</h2>
       <p>If this policy changes, the new version will be posted at <a href="${siteUrl}/privacy">${siteUrl}/privacy</a> with an updated date.</p>
-      <p><em>Last updated: November 2026</em></p>
+      <p><em>Last updated: December 2026</em></p>
     </section>
   `;
 }
@@ -66,8 +66,8 @@ export function disclosurePageTemplate(affiliatePartnersEnv: string | undefined)
       <h2>Current partners</h2>
       ${enabled.length ? `<ul>${partnerList}</ul>` : `<p>No affiliate partners are currently active.</p>`}
 
-      <p>Questions? Reach us via the <a href="/about">About page</a>.</p>
-      <p><em>Last updated: November 2026</em></p>
+      <p>Questions? Reach us via the <a href="/about#contact">About page</a>.</p>
+      <p><em>Last updated: December 2026</em></p>
     </section>
   `;
 }

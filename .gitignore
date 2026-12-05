@@ -54,3 +54,7 @@ artifacts/audit/
 artifacts/production/
 
 artifacts/operations/
+
+# Local captures / scratch pastes (never commit HAR traffic dumps)
+*.har
+.deepseek/

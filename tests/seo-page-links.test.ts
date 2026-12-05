@@ -150,7 +150,7 @@ test("VIN lookup page includes form and sample VINs", () => {
 
   assert.match(html, /id="vin-form"/);
   assert.match(html, /id="vin-input"/);
-  assert.match(html, /5TDZK3EH5CS044883/);
+  assert.match(html, /5TDZK3EH1CS044883/);
   assert.match(html, /17-character VIN/);
   assert.match(html, /Privacy Notice/);
 });

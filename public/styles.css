@@ -521,7 +521,7 @@ button:focus-visible,
 /* Hero search */
 .rr-hero__actions {
   display: flex;
-  align-items: stretch;
+  align-items: flex-end;
   gap: var(--space-4);
   flex-wrap: wrap;
 }
@@ -1979,3 +1979,9 @@ a.rr-readout__campaign:hover {
  .rr-nav__links a:nth-child(n+4):not(:last-child) { display:none; }
 }
 /* @critical:end */
+
+#keyword-panel label { flex: 1 0 100%; }
+#keyword-panel .rr-hero__search-wrap { flex: 1 1 20rem; max-width: none; }
+.rr-meta-bar .rr-readout__date { color: var(--text-secondary); opacity: 1; }
+.rr-card--vin .rr-card__title { font-family: var(--font-mono); font-size: var(--text-sm); letter-spacing: 0.02em; word-break: break-all; }
+
