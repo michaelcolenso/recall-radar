@@ -8,6 +8,7 @@ import { fetchAllMakes, fetchModelsForMake, fetchCanonicalRecalls } from "../lib
 import { classifySeverity } from "../lib/severity";
 import { scoreVehicleYear } from "../lib/risk-score";
 import { slugify, parseNhtsaDate } from "../lib/utils";
+import { RECALL_UPSERT_SQL } from "../lib/recall-upsert";
 
 const IngestionParamsSchema = z
   .object({
@@ -229,28 +230,7 @@ export class IngestionWorkflow extends WorkflowEntrypoint<Env, IngestionParams> 
 
               for (const recall of recalls) {
                 await this.env.DB.prepare(
-                  `INSERT INTO recalls (
-                     vehicle_year_id, nhtsa_campaign_number, report_received_date,
-                     component, manufacturer, source_models, summary_raw, consequence_raw, remedy_raw,
-                     severity_level, created_at, updated_at
-                   ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                   ON CONFLICT (nhtsa_campaign_number, vehicle_year_id) DO UPDATE SET
-                     updated_at = excluded.updated_at,
-                     report_received_date = excluded.report_received_date,
-                     component = excluded.component,
-                     manufacturer = excluded.manufacturer,
-                     source_models = excluded.source_models,
-                     summary_raw = excluded.summary_raw,
-                     consequence_raw = excluded.consequence_raw,
-                     remedy_raw = excluded.remedy_raw,
-                     severity_level = excluded.severity_level,
-                     enriched_at = CASE
-                       WHEN recalls.summary_raw != excluded.summary_raw
-                         OR recalls.consequence_raw != excluded.consequence_raw
-                         OR recalls.remedy_raw != excluded.remedy_raw
-                       THEN NULL
-                       ELSE recalls.enriched_at
-                     END`,
+                  RECALL_UPSERT_SQL,
                 )
                   .bind(
                     vyRecord.id,
@@ -406,28 +386,7 @@ export class IngestionWorkflow extends WorkflowEntrypoint<Env, IngestionParams> 
                 if (vy && recalls.length > 0) {
                   const recallStmts = recalls.map((recall) =>
                     this.env.DB.prepare(
-                      `INSERT INTO recalls (
-                         vehicle_year_id, nhtsa_campaign_number, report_received_date,
-                         component, manufacturer, source_models, summary_raw, consequence_raw, remedy_raw,
-                         severity_level, created_at, updated_at
-                       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                       ON CONFLICT (nhtsa_campaign_number, vehicle_year_id) DO UPDATE SET
-                         updated_at = excluded.updated_at,
-                         report_received_date = excluded.report_received_date,
-                         component = excluded.component,
-                         manufacturer = excluded.manufacturer,
-                         source_models = excluded.source_models,
-                         summary_raw = excluded.summary_raw,
-                         consequence_raw = excluded.consequence_raw,
-                         remedy_raw = excluded.remedy_raw,
-                         severity_level = excluded.severity_level,
-                         enriched_at = CASE
-                           WHEN recalls.summary_raw != excluded.summary_raw
-                             OR recalls.consequence_raw != excluded.consequence_raw
-                             OR recalls.remedy_raw != excluded.remedy_raw
-                           THEN NULL
-                           ELSE recalls.enriched_at
-                         END`,
+                      RECALL_UPSERT_SQL,
                     ).bind(
                       vy.id,
                       recall.NHTSACampaignNumber,
