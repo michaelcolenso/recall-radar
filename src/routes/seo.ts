@@ -8,7 +8,7 @@ export const seoRoutes = new Hono<{ Bindings: Env }>();
 const YEAR_SITEMAP_CHUNK_SIZE = 45000;
 const COMPONENT_SITEMAP_CHUNK_SIZE = 45000;
 const CAMPAIGN_SITEMAP_CHUNK_SIZE = 45000;
-const SEO_CACHE_VERSION = "v9";
+const SEO_CACHE_VERSION = "v10";
 const SITEMAP_CACHE_CONTROL = "public, s-maxage=43200, stale-while-revalidate=86400";
 
 // Static (non-DB-driven) pages not covered by the make/model/year/etc. sitemaps.
@@ -277,7 +277,8 @@ seoRoutes.get("/:sitemapSlug{sitemap-components-.+\\.xml}", async (c) => {
       if (page > 1 && componentsResult.results.length === 0) {
         return { xml: "", status: 404 };
       }
-      const urls = componentsResult.results.map((component) =>
+      // Punctuation-only component names slugify to "" and would emit a broken URL.
+      const urls = componentsResult.results.filter((component) => slugify(component.component_name) !== "").map((component) =>
         sitemapUrl(
           `${siteUrl}/${component.make_slug}/${component.model_slug}/${component.year}/${slugify(component.component_name)}`,
           component.lastmod,
@@ -362,7 +363,7 @@ seoRoutes.get("/sitemap-make-components.xml", async (c) => {
     86400,
     async () => {
       const mcResult = await getMakeComponentRows(c.env.DB);
-      const urls = mcResult.results.map((mc) =>
+      const urls = mcResult.results.filter((mc) => slugify(mc.component_name) !== "").map((mc) =>
         sitemapUrl(`${siteUrl}/${mc.make_slug}/${slugify(mc.component_name)}-recalls`, mc.lastmod, "0.6", "monthly"),
       );
       return wrapSitemapUrls(urls);
@@ -513,6 +514,7 @@ function getComponentRows(db: D1Database, limit?: number, offset?: number): Prom
      JOIN makes mk ON mk.id = m.make_id
      WHERE m.vehicle_type = 'passenger'
      GROUP BY mk.slug, m.slug, vy.year, component_name
+     HAVING component_name <> ''
      ORDER BY mk.slug, m.slug, vy.year DESC, component_name
      ${typeof limit === "number" ? "LIMIT ? OFFSET ?" : ""}`,
   );
@@ -539,6 +541,7 @@ function getComponentUrlCount(db: D1Database): Promise<CountRow | null> {
        JOIN models m ON m.id = vy.model_id
        WHERE m.vehicle_type = 'passenger'
        GROUP BY vy.id, component_name
+       HAVING component_name <> ''
      ) grouped_components`,
     )
     .first<CountRow>();
@@ -665,6 +668,7 @@ function getMakeComponentRows(db: D1Database, limit?: number, offset?: number): 
      JOIN makes mk ON mk.id = m.make_id
      WHERE m.vehicle_type = 'passenger'
      GROUP BY mk.slug, component_name
+     HAVING component_name <> ''
      ORDER BY mk.slug, component_name
      ${typeof limit === "number" ? "LIMIT ? OFFSET ?" : ""}`,
   );
@@ -684,6 +688,7 @@ function getMakeComponentUrlCount(db: D1Database): Promise<CountRow | null> {
        JOIN makes mk ON mk.id = m.make_id
        WHERE m.vehicle_type = 'passenger'
        GROUP BY mk.slug, component_name
+       HAVING component_name <> ''
      )`
   ).first<CountRow>();
 }
