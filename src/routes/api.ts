@@ -413,13 +413,13 @@ apiRoutes.get("/vin-lookup", async (c) => {
     scope="model-year";
     try {
       const decoded=await fetchRecallsByVin(vin, c.env?.NHTSA_VIN_SESSION_TS, c.env?.NHTSA_VIN_SESSION_KEY);
-      vehicle=decoded.vehicle;rows=decoded.recalls;
+      vehicle={...decoded.vehicle, make: displayMakeName(decoded.vehicle.make)};rows=decoded.recalls;
     } catch {
       return c.json({error:"We couldn't retrieve recall records. You can still check open recalls directly with NHTSA.",officialVinUrl},502);
     }
   }
   const recalls=rows.map(r=>({campaign:r.NHTSACampaignNumber,component:r.Component,summary:r.Summary,consequence:r.Consequence,remedy:r.Remedy,date:r.ReportReceivedDate}));
-  const label=vehicle ? `${vehicle.year} ${displayMakeName(vehicle.make)} ${vehicle.model} — VIN ${vin}` : `VIN ${vin}`;
+  const label=vehicle ? `${vehicle.year} ${vehicle.make} ${vehicle.model} — VIN ${vin}` : `VIN ${vin}`;
   return c.json({vin,scope,vehicle,officialVinUrl,recalls,count:recalls.length,checklistHtml:printChecklist(label,recalls.map(r=>({campaign:r.campaign,component:r.component||"Unspecified",remedy:r.remedy||""})))});
 
 });
