@@ -51,7 +51,7 @@ export function makePageTemplate(makeName: string, makeSlug: string, models: Mod
     <section style="margin-top: var(--space-20);">
       <h2 class="rr-label" style="margin-bottom: var(--space-6);">Browse ${escapeHtml(makeName)} Recalls by Component</h2>
       <div class="rr-grid rr-grid--years">
-        ${components.map((c) => `
+        ${components.filter((c) => slugify(c.name) !== "").map((c) => `
           <a href="/${makeSlug}/${slugify(c.name)}-recalls" class="rr-card rr-card--year" aria-label="${escapeHtml(c.name)}: ${c.count} recall${c.count !== 1 ? 's' : ''}">
             <div class="rr-card__title">${escapeHtml(c.name)}</div>
             <div class="rr-card__meta">${c.count} recall${c.count !== 1 ? "s" : ""}</div>

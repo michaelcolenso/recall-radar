@@ -60,7 +60,7 @@ export function componentPageTemplate({
       <section style="margin-top: var(--space-16);">
         <h2 class="rr-label" style="margin-bottom: var(--space-4);">Other ${escapeHtml(make)} ${escapeHtml(model)} ${escapeHtml(year)} Recalls</h2>
         <div class="rr-grid rr-grid--years">
-          ${relatedComponents.map((c) => `
+          ${relatedComponents.filter((c) => c.slug !== "").map((c) => `
             <a href="/${makeSlug}/${modelSlug}/${year}/${c.slug}" class="rr-card rr-card--year ${c.isCurrent ? 'rr-card--current' : ''}" aria-label="${escapeHtml(c.name)}: ${c.count} recall${c.count !== 1 ? 's' : ''}">
               <div class="rr-card__title">${escapeHtml(c.name)}</div>
               <div class="rr-card__meta">${c.count} recall${c.count !== 1 ? "s" : ""}</div>

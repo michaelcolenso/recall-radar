@@ -24,3 +24,20 @@ test('make-component pages resolve instead of falling through to the model route
  assert.equal((await app.request('/ram/brakes-recalls',{},env)).status,404);
  assert.equal((await app.request('/ram/1500',{},env)).status,200);
 });
+
+import { seoRoutes } from '../src/routes/seo';
+test('blank component names never become component links or sitemap URLs', async () => {
+ const {db,ramModel,year,recall}=fixtureDatabase();
+ recall(year(ramModel,2017),'17V000777','HIGH','');
+ const app=new Hono().route('/',seoRoutes).route('/',pageRoutes), env={DB:db,SITE_URL:'https://example.com'};
+ const make=await (await app.request('/ram',{},env)).text();
+ assert.doesNotMatch(make,/href="\/ram\/-recalls"/);
+ const year2017=await (await app.request('/ram/1500/2017',{},env)).text();
+ assert.doesNotMatch(year2017,/href="\/ram\/1500\/2017\/"/);
+ const mc=await (await app.request('/sitemap-make-components.xml',{},env)).text();
+ assert.match(mc,/\/ram\/electrical-system-recalls/);
+ assert.doesNotMatch(mc,/\/-recalls</);
+ const comps=await (await app.request('/sitemap-components-1.xml',{},env)).text();
+ assert.match(comps,/\/ram\/1500\/2019\/electrical-system/);
+ assert.doesNotMatch(comps,/\/\d{4}\/<\/loc>/);
+});

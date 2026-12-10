@@ -68,7 +68,7 @@ pageRoutes.use('*', async (c,next) => {
 
 const CACHE_CONTROL = "public, s-maxage=43200, stale-while-revalidate=86400";
 const HTML_HEADERS = { "content-type": "text/html; charset=utf-8" };
-const PAGE_CACHE_VERSION = "v40";
+const PAGE_CACHE_VERSION = "v41";
 const RECENT_CAMPAIGN_WINDOW_MS = 45 * 86_400_000;
 
 function isRecentCampaignDate(isoDate: string): boolean {
@@ -996,7 +996,7 @@ pageRoutes.get("/:makeSlug{[a-z0-9-]+}/:componentPath{[a-z0-9-]+-recalls}", asyn
       const yearRange = years.length > 0 ? `${Math.min(...years)}–${Math.max(...years)}` : "—";
 
       const otherComponents = componentsResult.results
-        .filter((row) => slugify(row.name) !== componentSlug)
+        .filter((row) => slugify(row.name) !== componentSlug && slugify(row.name) !== "")
         .map((row) => ({ name: row.name, slug: slugify(row.name), count: row.count }));
 
       const crumbs = breadcrumbs([

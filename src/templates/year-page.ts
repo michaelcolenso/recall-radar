@@ -43,7 +43,7 @@ export function yearPageTemplate({ make, makeSlug, model, modelSlug, year, recal
       <section style="margin-top: var(--space-20);">
         <h2 class="rr-label" style="margin-bottom: var(--space-6);">Browse by Component</h2>
         <div class="rr-grid rr-grid--years">
-          ${components.map((comp) => `
+          ${components.filter((comp) => comp.slug !== "").map((comp) => `
             <a href="/${makeSlug}/${modelSlug}/${year}/${comp.slug}" class="rr-card rr-card--year" aria-label="${escapeHtml(comp.name)}: ${comp.count} recall${comp.count !== 1 ? 's' : ''}">
               <div class="rr-card__title">${escapeHtml(comp.name)}</div>
               <div class="rr-card__meta">${comp.count} recall${comp.count !== 1 ? "s" : ""}</div>
