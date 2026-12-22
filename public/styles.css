@@ -861,7 +861,7 @@ a.rr-readout__campaign:hover {
 .rr-readout__body {
   padding: var(--space-8) var(--space-6);
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   gap: var(--space-8);
 }
 
@@ -1985,3 +1985,42 @@ a.rr-readout__campaign:hover {
 .rr-meta-bar .rr-readout__date { color: var(--text-secondary); opacity: 1; }
 .rr-card--vin .rr-card__title { font-family: var(--font-mono); font-size: var(--text-sm); letter-spacing: 0.02em; word-break: break-all; }
 
+
+.rr-lookup, .rr-vin-input-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3);
+  margin: var(--space-4) 0;
+}
+.rr-lookup label, .rr-vin-input-wrap input {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+.rr-lookup input, .rr-vin-input {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: .75rem;
+  font-size: 1rem;
+  color: var(--text-primary);
+  background: var(--bg-surface);
+  border: 2px solid var(--border-strong);
+}
+.rr-lookup input { margin-top: .5rem; }
+.rr-vin-input { font-family: var(--font-mono); }
+.rr-search-links { list-style: none; padding: 0; }
+.rr-search-links a, .rr-breadcrumb a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.rr-breadcrumb { flex-wrap: wrap; }
+.rr-readout, .rr-breadcrumb, .rr-search-links { overflow-wrap: anywhere; }
+.rr-readout__body > * { min-width: 0; }
+@media (max-width: 600px) {
+  .rr-lookup button, .rr-vin-input-wrap button { width: 100%; }
+  .rr-readout__body, .rr-readout__header, .rr-readout__actions { padding: 1rem; gap: 1rem; }
+  .rr-breadcrumb { margin: .5rem 0; row-gap: 0; }
+  .rr-vehicle-selector select, .rr-vehicle-selector button { min-height: 44px; font-size: 1rem; }
+}

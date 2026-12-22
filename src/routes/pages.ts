@@ -1,3 +1,4 @@
+import { looksLikeVin, searchVehicles } from "../lib/vehicle-search";
 import { campaignFeed } from "../lib/campaign-feed";
 import { normalizeModel } from "../etl/normalize-models";
 import { symptomQuery } from "../lib/symptom-search";
@@ -69,7 +70,7 @@ pageRoutes.use('*', async (c,next) => {
 
 const CACHE_CONTROL = "public, s-maxage=43200, stale-while-revalidate=86400";
 const HTML_HEADERS = { "content-type": "text/html; charset=utf-8" };
-const PAGE_CACHE_VERSION = "v43";
+const PAGE_CACHE_VERSION = "v44";
 const RECENT_CAMPAIGN_WINDOW_MS = 45 * 86_400_000;
 
 function isRecentCampaignDate(isoDate: string): boolean {
@@ -224,12 +225,28 @@ interface CampaignRow {
   year: number;
 }
 
-// GET /search — Redirect search queries to browse or search results
-pageRoutes.get("/search", (c) => {
+// Browser search providers and HTML forms must work without typeahead.
+pageRoutes.get("/search", async c => {
   const q = (c.req.query("q") || "").trim();
+  c.header("Cache-Control", "private, no-store");
+  c.header("X-Robots-Tag", "noindex, follow");
+  c.header("Referrer-Policy", "no-referrer");
   if (!q) return c.redirect("/", 302);
-  // Redirect to the homepage with the search query — the JS typeahead will handle it
-  return c.redirect(`/?q=${encodeURIComponent(q)}`, 302);
+  if (looksLikeVin(q)) return c.redirect("/vin-lookup", 302);
+
+  const results = await searchVehicles(c.env.DB, q);
+  const body = `<section class="rr-section-header">
+    <h1 class="rr-section-header__title">Vehicle search</h1>
+    <form class="rr-lookup" action="/search">
+      <label>Make, model or year<input name="q" value="${escapeHtml(q.slice(0, 100))}" minlength="2" maxlength="100" required></label>
+      <button class="rr-btn rr-btn--primary">Search</button>
+    </form>
+    ${results.length ? `<ul class="rr-search-links">${results.map(r =>
+      `<li><a href="${escapeHtml(r.href)}">${escapeHtml(r.label)}</a> · ${r.sublabel}</li>`).join("")}</ul>`
+      : `<p>${q.length < 2 || q.length > 100 ? "Enter 2 to 100 characters." : "No matches. Try a different make, model or year."}</p>`}
+    <p><a href="/#makes">Browse makes</a> or <a href="/vin-lookup">look up a VIN</a>.</p>
+  </section>`;
+  return c.html(layout({title:"Vehicle search | Recalled Rides", noIndex:true, body}));
 });
 
 // GET / — Homepage
@@ -637,7 +654,7 @@ pageRoutes.get("/symptoms", async c => {
  const query=symptomQuery(q);
  const rows=q.length>=3 ? (await c.env.DB.prepare(query.sql).bind(...query.params).all<{campaign:string;component:string;summary:string;vehicles:number}>()).results : [];
  const siteUrl=c.env.SITE_URL || 'https://recalledrides.com';
- const body=`<section class="rr-section-header"><h1>Search Recalls by Symptom</h1><p>Try “steering wheel shakes”, “backup camera blank”, or “engine stalls at stop”. A symptom match is a research lead; confirm your vehicle's recall status by VIN.</p><form action="/symptoms" method="get"><label>What is your vehicle doing? <input name="q" value="${escapeHtml(q)}" minlength="3" maxlength="160" required></label><button class="rr-btn rr-btn--primary">Search Symptoms</button></form></section>${q ? `<p>${rows.length} matching campaigns${rows.length===30 ? ' (showing the newest 30)' : ''}.</p>` : ''}<div class="rr-readout-list">${rows.map(r=>`<article class="rr-readout"><h2><a href="/recall/${encodeURIComponent(r.campaign)}">#${escapeHtml(r.campaign)} — ${escapeHtml(r.component)}</a></h2><p>${escapeHtml(r.summary)}</p><p>${r.vehicles} model-year records</p></article>`).join('')}</div><p><a href="/vin-lookup">Check your VIN →</a></p>`;
+ const body=`<section class="rr-section-header"><h1>Search Recalls by Symptom</h1><p>Try “steering wheel shakes”, “backup camera blank”, or “engine stalls at stop”. A symptom match is a research lead; confirm your vehicle's recall status by VIN.</p><form class="rr-lookup" action="/symptoms" method="get"><label>What is your vehicle doing? <input name="q" value="${escapeHtml(q)}" minlength="3" maxlength="160" required></label><button class="rr-btn rr-btn--primary">Search Symptoms</button></form></section>${q ? `<p>${rows.length} matching campaigns${rows.length===30 ? ' (showing the newest 30)' : ''}.</p>` : ''}<div class="rr-readout-list">${rows.map(r=>`<article class="rr-readout"><h2><a href="/recall/${encodeURIComponent(r.campaign)}">#${escapeHtml(r.campaign)} — ${escapeHtml(r.component)}</a></h2><p>${escapeHtml(r.summary)}</p><p>${r.vehicles} model-year records</p></article>`).join('')}</div><p><a href="/vin-lookup">Check your VIN →</a></p>`;
  return c.html(layout({googleVerification:c.env.GOOGLE_SITE_VERIFICATION,analyticsToken:c.env.CF_ANALYTICS_TOKEN,title:'Search Vehicle Recalls by Symptom | Recalled Rides',description:'Find safety recall filings by everyday vehicle symptoms, from engine stalls to blank backup cameras.',canonical:`${siteUrl}/symptoms`,noIndex:!!q,ogImage:'/og-image.png',body}));
 });
 

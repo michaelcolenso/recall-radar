@@ -72,8 +72,8 @@ export function layout({
   <link rel="preload" href="/fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin/>
   <link rel="preload" href="/fonts/literata.woff2" as="font" type="font/woff2" crossorigin/>
   <style>${CRITICAL_CSS}</style>
-  <link rel="stylesheet" href="/print.css?v=${ASSET_VERSION}" media="print"/>
-  <script src="/checklist.js?v=${ASSET_VERSION}" defer></script>
+  ${body.includes("rr-print-checklist") || body.includes('id="vin-results"') ? `<link rel="stylesheet" href="/print.css?v=${ASSET_VERSION}" media="print"/>
+  <script src="/checklist.js?v=${ASSET_VERSION}" defer></script>` : ""}
   <script>window.rrTrack=e=>(window.rrEventQueue||=[]).push(e);</script>
   <script src="/events.js?v=${ASSET_VERSION}" defer></script>
   <link rel="preload" href="/styles.css?v=${ASSET_VERSION}" as="style"/>
