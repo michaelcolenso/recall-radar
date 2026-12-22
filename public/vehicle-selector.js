@@ -13,8 +13,8 @@
  year.onchange=()=>{submit.disabled=!year.value;};
  form.onsubmit=e=>{e.preventDefault();if(make.value&&model.value&&year.value)location.href='/'+make.value+'/'+model.value+'/'+year.value;};
  const input=$('rr-global-search'),results=$('rr-global-search-results'),message=$('rr-search-status');
- const vin=/^[a-z0-9]{17}$/i;
- panels[1].onsubmit=e=>{if(vin.test(input.value.trim())){e.preventDefault();location.href='/vin-lookup'}};
+ const isVin=q=>/^[a-z0-9]{17}$/i.test(q)||(/\d/.test(q)&&/^[a-hj-npr-z0-9]{8}[0-9x][a-hj-npr-z0-9]{8}$/i.test(q.replace(/[\s-]/g,'')));
+ panels[1].onsubmit=e=>{if(isVin(input.value.trim())){e.preventDefault();location.href='/vin-lookup'}};
  let timer,active=-1,version=0;
  function closeList(){
    clearTimeout(timer);
@@ -29,7 +29,7 @@
    closeList();
    var q=input.value.trim(),id=version;
    if(q.length<2)return;
-   if(vin.test(q)){message.textContent="Use the VIN lookup link below.";return}
+   if(isVin(q)){message.textContent="Use the VIN lookup link below.";return}
    timer=setTimeout(()=>{
      fetch("/api/search?q="+encodeURIComponent(q))
        .then(r=>{if(!r.ok)throw Error();return r.json()})

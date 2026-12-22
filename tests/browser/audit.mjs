@@ -53,6 +53,25 @@ try {
  const counts=await (await page.request.get('http://127.0.0.1:8799/__fixture/conversions')).json();
  for(const event of ['page_view','vehicle_search','vin_lookup_started','vin_lookup_model_year','checklist_print'])assert.ok(counts.some(r=>r.event===event&&r.count>0),event);
  assert.ok(events.length>0);assert.ok(events.every(e=>Object.keys(e).sort().join(',')==='event,page_type'));assert.ok(!JSON.stringify(events).includes('1FA6P8TH4F5410015'));
+ for (const width of [320,390,768]) {
+  await page.setViewportSize({width,height:800});
+  for(const path of ['/','/new','/vin-lookup','/symptoms','/ram/1500','/ram/1500/2019','/recall/24V653000']){
+   await page.goto('http://127.0.0.1:8799'+path);
+   await page.evaluate(()=>document.fonts.ready);
+   const overflow=await page.evaluate(()=>[...document.querySelectorAll('.rr-readout__field,.rr-readout__field-label,.rr-readout__field-value,main input')]
+    .some(el=>el.getBoundingClientRect().right>innerWidth+1||el.getBoundingClientRect().left< -1));
+   assert.equal(overflow,false,path+' exceeds '+width+'px');
+   if(path==='/vin-lookup'||path==='/symptoms')assert.ok(await page.locator('main input').first().evaluate(el=>el.offsetHeight>=44));
+  }
+ }
+ const plain=await browser.newPage({javaScriptEnabled:false,viewport:{width:320,height:720}});
+ await plain.goto('http://127.0.0.1:8799/');
+ assert.equal(await plain.locator('#vehicle-panel').isVisible(),false);
+ await plain.locator('input[name=q]:visible').fill('2023 Chevrolet Malibu');
+ await plain.locator('button:visible').filter({hasText:'Search'}).first().click();
+ await plain.locator('a[href="/chevrolet/malibu/2023"]').first().click();
+ assert.ok(plain.url().endsWith('/chevrolet/malibu/2023'));
+ await plain.close();
  assert.deepEqual(errors,[]);
  console.log('Browser checks passed. Screenshots and PDF: artifacts/audit/');
 } finally {await browser?.close();server.kill('SIGTERM');}

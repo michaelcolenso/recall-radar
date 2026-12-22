@@ -1,3 +1,4 @@
+import { looksLikeVin, searchVehicles } from "../lib/vehicle-search";
 import { fetchRecallsByVin, parseRecallResults, type NhtsaRecall, type DecodedVin } from "../lib/nhtsa-client";
 import { printChecklist, safetyWarnings } from "../templates/components/print-checklist";
 import { repairTemporalSummaries } from "../etl/temporal-summaries";
@@ -31,60 +32,8 @@ const MakeSlugBodySchema = z.object({
 // GET /api/search?q=... — Public vehicle search (typeahead)
 apiRoutes.get("/search", async (c) => {
   const q = (c.req.query("q") || "").trim();
-  if (!q || q.length < 2) {
-    c.header("Cache-Control", "public, max-age=300");
-    return c.json({ results: [] });
-  }
-
-  // Limit to 8 results total for fast typeahead
-  const searchTerm = `%${q}%`;
-
-  // Search makes directly
-  const makesResult = await c.env.DB.prepare(
-    `SELECT name, slug, 'make' as type, NULL as make_name, NULL as make_slug, NULL as year
-     FROM makes WHERE name LIKE ? ORDER BY name LIMIT 3`,
-  ).bind(searchTerm).all<{ name: string; slug: string; type: string; make_name: string | null; make_slug: string | null; year: number | null }>();
-
-  // Search models by name, joined with make
-  const modelsResult = await c.env.DB.prepare(
-    `SELECT m.name, m.slug, 'model' as type, mk.name as make_name, mk.slug as make_slug, NULL as year
-     FROM models m
-     JOIN makes mk ON mk.id = m.make_id
-     WHERE m.vehicle_type='passenger' AND m.name LIKE ? AND EXISTS (
-       SELECT 1 FROM vehicle_years vy
-       JOIN recalls r ON r.vehicle_year_id = vy.id
-       WHERE vy.model_id = m.id
-     )
-     ORDER BY m.name LIMIT 5`,
-  ).bind(searchTerm).all<{ name: string; slug: string; type: string; make_name: string | null; make_slug: string | null; year: number | null }>();
-
-  // Search years for specific make+model combos
-  const yearTerms = q.split(/\s+/).filter(Boolean).slice(0,6).map(term => `%${term}%`);
-  const yearsResult = await c.env.DB.prepare(
-    `SELECT m.name as name, m.slug as slug, 'year' as type,
-            mk.name as make_name, mk.slug as make_slug, vy.year
-     FROM vehicle_years vy
-     JOIN models m ON m.id = vy.model_id
-     JOIN makes mk ON mk.id = m.make_id
-     WHERE m.vehicle_type = 'passenger'
-       AND EXISTS (SELECT 1 FROM recalls r WHERE r.vehicle_year_id = vy.id)
-       AND ${yearTerms.map(() => "(mk.name || ' ' || m.name || ' ' || CAST(vy.year AS TEXT)) LIKE ?").join(' AND ')}
-     ORDER BY mk.name, m.name, vy.year DESC LIMIT 5`,
-  ).bind(...yearTerms).all<{ name: string; slug: string; type: string; make_name: string | null; make_slug: string | null; year: number | null }>();
-
-  const results = [...makesResult.results, ...modelsResult.results, ...yearsResult.results].slice(0, 8).map((r) => {
-    if (r.type === "make") {
-      return { label: displayMakeName(r.name), sublabel: "Manufacturer", href: `/${r.slug}` };
-    }
-    if (r.type === "model") {
-      return { label: `${displayMakeName(r.make_name ?? "")} ${r.name}`, sublabel: "Model", href: `/${r.make_slug}/${r.slug}` };
-    }
-    // year
-    return { label: `${r.year} ${displayMakeName(r.make_name ?? "")} ${r.name}`, sublabel: "Vehicle Year", href: `/${r.make_slug}/${r.slug}/${r.year}` };
-  });
-
-  c.header("Cache-Control", "public, max-age=300");
-  return c.json({ results });
+  c.header("Cache-Control", looksLikeVin(q) ? "private, no-store" : "public, max-age=300");
+  return c.json({ results: await searchVehicles(c.env.DB, q) });
 });
 
 // POST /api/admin/ingest — trigger IngestionWorkflow
