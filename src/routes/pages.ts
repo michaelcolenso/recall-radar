@@ -1,3 +1,4 @@
+import { campaignFeed } from "../lib/campaign-feed";
 import { normalizeModel } from "../etl/normalize-models";
 import { symptomQuery } from "../lib/symptom-search";
 import { printChecklist, safetyWarnings } from "../templates/components/print-checklist";
@@ -68,7 +69,7 @@ pageRoutes.use('*', async (c,next) => {
 
 const CACHE_CONTROL = "public, s-maxage=43200, stale-while-revalidate=86400";
 const HTML_HEADERS = { "content-type": "text/html; charset=utf-8" };
-const PAGE_CACHE_VERSION = "v42";
+const PAGE_CACHE_VERSION = "v43";
 const RECENT_CAMPAIGN_WINDOW_MS = 45 * 86_400_000;
 
 function isRecentCampaignDate(isoDate: string): boolean {
@@ -236,7 +237,7 @@ pageRoutes.get("/", async (c) => {
   const siteUrl = c.env.SITE_URL || "https://recalledrides.com";
   const { value: html, hit } = await getCachedOrRender(
     withPageCacheVersion("page:home"),
-    86400,
+    21600,
     async () => {
       // All homepage queries run in a single parallel batch — on a cache miss
       // this cuts TTFB by one full D1 round trip (the previous code awaited
@@ -262,11 +263,7 @@ pageRoutes.get("/", async (c) => {
          ORDER BY m.name`,
         ).all<{ name: string; slug: string; model_count: number; recall_count: number }>(),
 
-        Promise.all([
-          c.env.DB.prepare("SELECT COUNT(*) as count FROM recalls").first<{ count: number }>(),
-          c.env.DB.prepare("SELECT COUNT(*) as count FROM vehicle_years").first<{ count: number }>(),
-          c.env.DB.prepare("SELECT COUNT(*) as count FROM makes").first<{ count: number }>(),
-        ]),
+        c.env.DB.prepare(campaignFeed().totals).first<{count: number; model_years: number; makes: number}>(),
 
         c.env.DB.prepare(
           `SELECT mk.name as make_name,
@@ -292,19 +289,7 @@ pageRoutes.get("/", async (c) => {
           recall_count: number;
         }>(),
 
-        c.env.DB.prepare(
-          `SELECT r.nhtsa_campaign_number, r.component, r.severity_level,
-                r.report_received_date,
-                mk.name as make_name, mk.slug as make_slug,
-                m.name as model_name, m.slug as model_slug,
-                vy.year
-         FROM recalls r
-         JOIN vehicle_years vy ON vy.id = r.vehicle_year_id
-         JOIN models m ON m.id = vy.model_id
-         JOIN makes mk ON mk.id = m.make_id
-         ORDER BY r.report_received_date DESC
-         LIMIT 6`,
-        ).all<{
+        c.env.DB.prepare(campaignFeed().page).bind(6, 0).all<{
           nhtsa_campaign_number: string;
           component: string;
           severity_level: SeverityLevel;
@@ -314,9 +299,10 @@ pageRoutes.get("/", async (c) => {
           model_name: string;
           model_slug: string;
           year: number;
+          model_years: number;
         }>(),
       ]);
-      const [recallCount, yearCount, makeCount] = statsResult;
+
 
       const popularNames = new Set(POPULAR_MAKES.map((n) => n.toUpperCase()));
       const displayMakes = makesResult.results.map(withDisplayMake);
@@ -331,23 +317,23 @@ pageRoutes.get("/", async (c) => {
           "Search and understand vehicle recalls in plain English. Check if your car has open safety recalls.",
         ) + organizationJsonLd({ name: "Recalled Rides", url: siteUrl });
 
-      const totalRecalls = recallCount?.count ?? 0;
-      const totalMakes = makeCount?.count || POPULAR_MAKES.length;
-      const coverageLabel = totalRecalls > 0 ? `${totalRecalls.toLocaleString("en-US")} recall records` : "NHTSA recall records";
+      const totalRecalls = statsResult?.count ?? 0;
+      const totalMakes = statsResult?.makes ?? 0;
+      const coverageLabel = totalRecalls > 0 ? `${totalRecalls.toLocaleString("en-US")} distinct recall campaigns` : "NHTSA recall records";
 
       return layout({
         googleVerification: c.env.GOOGLE_SITE_VERIFICATION,
         analyticsToken: c.env.CF_ANALYTICS_TOKEN,
         title: "Vehicle Recall Search — Check Your Car Free | Recalled Rides",
         description:
-          `Check if your car has open safety recalls. Free NHTSA-sourced lookup covering ${coverageLabel} across ${totalMakes} makes — find safety issues and get repairs, always free.`,
+          `Explore ${coverageLabel} across ${totalMakes} makes. Read plain-language summaries and confirm outstanding repairs by VIN.`,
         canonical: siteUrl,
         ogType: "website",
         ogImage: "/og-image.png",
-        lastUpdated: formatMonthYear(verifiedTimestamp(lastUpdatedResult?.last_run)),
+        lastUpdated: verifiedTimestamp(lastUpdatedResult?.last_run)?.slice(0, 10),
         body: homeTemplate(displayMakes, {
           recalls: totalRecalls,
-          vehicles: yearCount?.count ?? 0,
+          vehicles: statsResult?.model_years ?? 0,
           makes: totalMakes,
         }, popularMakes, popularModelsResult.results.map(withDisplayMake), latestRecallsResult.results.map(withDisplayMake)),
         jsonLd,
@@ -375,25 +361,19 @@ pageRoutes.get("/new", async (c) => {
     cacheKey,
     21600,
     async () => {
-      const whereSql = severity ? "WHERE m.vehicle_type = 'passenger' AND r.severity_level = ?" : "WHERE m.vehicle_type = 'passenger'";
+      const feed = campaignFeed(Boolean(severity));
       const params = severity ? [severity] : [];
 
       const [lastUpdatedResult, countResult] = await Promise.all([
         c.env.DB.prepare(
           "SELECT MAX(completed_at) as last_run FROM ingestion_logs WHERE status = 'completed'",
         ).first<{ last_run: string | null }>(),
-        c.env.DB.prepare(
-          `SELECT COUNT(*) as count
-           FROM recalls r
-           JOIN vehicle_years vy ON vy.id = r.vehicle_year_id
-           JOIN models m ON m.id = vy.model_id
-           ${whereSql}`,
-        ).bind(...params).first<{ count: number }>(),
+        c.env.DB.prepare(feed.totals).bind(...params).first<{ count: number }>(),
       ]);
 
       const totalCount = countResult?.count ?? 0;
       const totalPages = Math.max(1, Math.ceil(totalCount / NEW_RECALLS_PAGE_SIZE));
-      if (totalCount > 0 && page > totalPages) {
+      if (page > totalPages) {
         return {
           html: layout({
             googleVerification: c.env.GOOGLE_SITE_VERIFICATION,
@@ -409,20 +389,7 @@ pageRoutes.get("/new", async (c) => {
       const safePage = Math.min(page, totalPages);
       const offset = (safePage - 1) * NEW_RECALLS_PAGE_SIZE;
 
-      const recallsResult = await c.env.DB.prepare(
-        `SELECT r.nhtsa_campaign_number, r.component, r.severity_level,
-                r.report_received_date,
-                mk.name as make_name, mk.slug as make_slug,
-                m.name as model_name, m.slug as model_slug,
-                vy.year, vy.last_ingested_at
-         FROM recalls r
-         JOIN vehicle_years vy ON vy.id = r.vehicle_year_id
-         JOIN models m ON m.id = vy.model_id
-         JOIN makes mk ON mk.id = m.make_id
-         ${whereSql}
-         ORDER BY COALESCE(r.report_received_date, r.created_at) DESC, r.id DESC
-         LIMIT ? OFFSET ?`,
-      ).bind(...params, NEW_RECALLS_PAGE_SIZE, offset).all<{
+      const recallsResult = await c.env.DB.prepare(feed.page).bind(...params, NEW_RECALLS_PAGE_SIZE, offset).all<{
         nhtsa_campaign_number: string;
         component: string;
         severity_level: SeverityLevel;
@@ -432,6 +399,7 @@ pageRoutes.get("/new", async (c) => {
         model_name: string;
         model_slug: string;
         year: number;
+        model_years: number;
       }>();
       recallsResult.results = recallsResult.results.map(withDisplayMake);
 
@@ -451,7 +419,7 @@ pageRoutes.get("/new", async (c) => {
         canonicalUrl,
       );
 
-      const lastUpdated = formatMonthYear(verifiedTimestamp(lastUpdatedResult?.last_run));
+      const lastUpdated = verifiedTimestamp(lastUpdatedResult?.last_run)?.slice(0, 10);
 
       const titleSuffix = severity ? ` — ${severity.charAt(0) + severity.slice(1).toLowerCase()}` : "";
       let announcedCampaigns: Array<{
@@ -505,11 +473,11 @@ pageRoutes.get("/new", async (c) => {
         html: layout({
           googleVerification: c.env.GOOGLE_SITE_VERIFICATION,
           analyticsToken: c.env.CF_ANALYTICS_TOKEN,
-          title: `New Recalls${titleSuffix} — Latest NHTSA Vehicle Safety Recalls | Recalled Rides`,
+          title: `New Recalls${titleSuffix}${safePage > 1 ? ` — Page ${safePage}` : ""} — Latest NHTSA Vehicle Safety Recalls | Recalled Rides`,
           description:
             severity
-              ? `Recently reported ${severity.toLowerCase()} vehicle safety recalls from NHTSA. Check the newest ${severity.toLowerCase()}-severity recalls and get free repairs at your dealer.`
-              : "The newest vehicle safety recalls reported to NHTSA. See what was just announced, filter by severity, and get repairs free at your dealer.",
+              ? `Recently reported ${severity.toLowerCase()} vehicle safety recalls from NHTSA. Check the newest ${severity.toLowerCase()}-severity recalls and confirm eligibility with your dealer.`
+              : "The newest vehicle safety recalls reported to NHTSA. See what was just announced, filter by severity, and check repair coverage with your dealer.",
           canonical: canonicalUrl,
           ogType: "website",
           ogImage: "/og-image.png",
@@ -1459,7 +1427,7 @@ pageRoutes.get("/:makeSlug{[a-z0-9-]+}", async (c) => {
           googleVerification: c.env.GOOGLE_SITE_VERIFICATION,
           analyticsToken: c.env.CF_ANALYTICS_TOKEN,
           title: `${make.name} Recalls & Safety Issues by Model | Recalled Rides`,
-          description: `Check ${make.name} vehicle recalls by model — ${models.results.filter(m => m.recall_count > 0).length} models with active safety issues. Find your ${make.name}, see the risks, and get free repairs at your dealer.`,
+          description: `Check ${make.name} vehicle recalls by model — ${models.results.filter(m => m.recall_count > 0).length} models with active safety issues. Find your ${make.name}, see the risks, and confirm eligibility with your dealer.`,
           canonical: `${siteUrl}/${makeSlug}`,
           dateModified: makeLastModified,
           ogType: "website",
@@ -2204,7 +2172,7 @@ pageRoutes.get("/:makeSlug{[a-z0-9-]+}/:modelSlug{[a-z0-9-]+}/:year{[0-9]+}", as
 
       const description =
         recalls.length > 0 && riskGrade
-          ? `See the complete recall history for the ${year} ${make.name} ${model.name}: ${recalls.length} NHTSA recall${recalls.length !== 1 ? "s" : ""}, risk grade ${riskGrade}, and plain-English fixes — free at your dealer.`
+          ? `See the complete recall history for the ${year} ${make.name} ${model.name}: ${recalls.length} NHTSA recall${recalls.length !== 1 ? "s" : ""}, risk grade ${riskGrade}, and plain-English repair guidance.`
           : recalls.length > 0 && topComponent
             ? `See what's on file for the ${year} ${make.name} ${model.name}: ${recalls.length} NHTSA recalls, plain-English explanations of the risks, and how to get free repairs at your local dealer.`
             : `Good news: the ${year} ${make.name} ${model.name} has no open safety recalls. Check back anytime — we update daily from NHTSA data.`;

@@ -34,9 +34,16 @@ export function aboutTemplate(_siteUrl: string, contactEmail?: string): string {
         </li>
       </ul>
 
+      <h2 id="risk-grades">How we grade model-year recall history</h2>
+      <p>Recalled Rides assigns grades independently. NHTSA supplies the filings. Our score describes the history of a model year, not the chance of a crash or the condition of a particular car.</p>
+      <p>Recent and severe filings carry more weight. We give extra weight to filings from the last 24 months and add points for repeated or severe issues. Older filings have less influence, but we keep a minimum score based on the number and severity of campaigns.</p>
+      <p>Scores run from 0 to 100. The bands are A+ (0), A (1–3), B (4–12), C (13–34), D (35–69) and F (70–100).</p>
+      <p>One high-priority filing or two filings of any kind limit the grade to B or worse. Three filings limit it to C or worse. One critical filing or six total limit it to D or worse. Two critical filings or ten total result in F.</p>
+      <p>For example, seven campaigns including two critical ones give a minimum score of 70 and a grade of F. Separate campaigns can cover overlapping groups of vehicles. A car may have had every applicable repair completed and still share that model-year grade. <a href="https://www.nhtsa.gov/recalls">Check outstanding repairs by VIN at NHTSA</a>.</p>
+
       <h2 id="contact" class="rr-heading rr-heading--2" style="margin-top: var(--space-16);">Contact &amp; Data Requests</h2>
       <p>For privacy requests, never post your email or VIN publicly. Use the unsubscribe link in your alert email to stop alerts.</p>
-      <p>Have a public data correction?${email ? ` For private requests, email us at <a href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a>. For public corrections, open` : " Open"} a request on our public <a href="https://github.com/michaelcolenso/recall-radar/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a> tracker.</p>
+      <p>${email ? `For private requests, email us at <a href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a>.</p><p>` : ""}For public corrections, open a request on our public <a href="https://github.com/michaelcolenso/recall-radar/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a> tracker.</p>
       <p>For urgent vehicle safety questions or to confirm open recalls on a specific VIN, contact your authorized dealer or NHTSA's Vehicle Safety Hotline at <a href="tel:18883274236">1-888-327-4236</a>.</p>
 
       <h2 class="rr-heading rr-heading--2" style="margin-top: var(--space-16);">Legal Notice</h2>

@@ -14,6 +14,7 @@ const SEVERITY_FILTERS: Array<{ value: string; label: string }> = [
 ];
 
 export interface NewRecallRow {
+  model_years?: number;
   nhtsa_campaign_number: string;
   component: string;
   severity_level: SeverityLevel;
@@ -100,7 +101,7 @@ function pagination(severity: string, page: number, totalPages: number): string 
 
 export function newRecallsPageTemplate({ recalls, severity, page, totalPages, totalCount, announcedCampaigns = [] }: NewRecallsPageOptions): string {
   const severityLabel = SEVERITY_FILTERS.find((f) => f.value === severity)?.label ?? "All";
-  const countLabel = severity ? `${totalCount} ${severityLabel.toLowerCase()} recalls` : `${totalCount} recalls`;
+  const countLabel = `${totalCount.toLocaleString("en-US")} ${severity ? severityLabel.toLowerCase() + " " : ""}campaign${totalCount === 1 ? "" : "s"}`;
 
   const announcedHtml = announcedCampaigns.length > 0
     ? `
@@ -142,7 +143,7 @@ export function newRecallsPageTemplate({ recalls, severity, page, totalPages, to
         </div>
         <div class="rr-readout__body">
           <div class="rr-readout__field">
-            <div class="rr-readout__field-label">Vehicle</div>
+            <div class="rr-readout__field-label">${(r.model_years ?? 1) > 1 ? `Example vehicle · ${r.model_years} model-year records` : "Vehicle"}</div>
             <h3 class="rr-readout__field-value">
               <a href="${vehiclePath}">${escapeHtml(String(r.year))} ${escapeHtml(r.make_name)} ${escapeHtml(r.model_name)}</a>
             </h3>
@@ -153,7 +154,7 @@ export function newRecallsPageTemplate({ recalls, severity, page, totalPages, to
           </div>
         </div>
         <div class="rr-readout__actions">
-          <a href="${campaignPath}" class="rr-readout__detail-link">View full recall details →</a>
+          <a href="${campaignPath}" class="rr-readout__detail-link">#${escapeHtml(r.nhtsa_campaign_number)} · View full recall details →</a>
         </div>
       </article>`;
       }).join("")}
@@ -170,7 +171,7 @@ export function newRecallsPageTemplate({ recalls, severity, page, totalPages, to
   return `
     <section class="rr-section-header">
       <h1 class="rr-section-header__title">New Recalls</h1>
-      <p class="rr-section-header__body">Most recently reported NHTSA safety recalls — ${countLabel}. Most recall repairs are free. Ask an authorized dealer to confirm coverage for your VIN.</p>
+      <p class="rr-section-header__body">Each passenger-vehicle campaign appears once. Open a campaign to see all affected model years. Counts exclude announcements awaiting import. Most recall repairs are free. Ask an authorized dealer to confirm coverage for your VIN.</p>
     </section>
 
     ${announcedHtml}

@@ -40,6 +40,15 @@ try {
  assert.ok(await page.locator('#vin-results').isHidden());
  await page.goto('http://127.0.0.1:8799/symptoms?q=backup%20camera%20blank');assert.ok(await page.locator('.rr-readout').count()>0);
  await page.goto('http://127.0.0.1:8799/?q=2023%20Chevrolet%20Malibu');await page.waitForSelector('#rr-global-search-results a');assert.ok(await page.locator('#keyword-panel').isVisible());
+ const combo=page.getByRole('combobox',{name:'Make, model and year'});
+ await combo.press('ArrowDown');
+ assert.equal(await combo.getAttribute('aria-activedescendant'),'rr-option-0');
+ assert.equal(await page.getByRole('option',{selected:true}).count(),1);
+ await combo.press('Escape');
+ assert.equal(await combo.getAttribute('aria-expanded'),'false');
+ assert.ok(await combo.evaluate(el=>document.activeElement===el));
+ await combo.fill('zxqvnonexistent');
+ await page.getByText('No matches. Try a make or model.').waitFor();
  await page.goto('http://127.0.0.1:8799/chevrolet/malibu/2023');assert.doesNotMatch(await page.textContent('body'),/Most severe issue:|Under Review/);
  const counts=await (await page.request.get('http://127.0.0.1:8799/__fixture/conversions')).json();
  for(const event of ['page_view','vehicle_search','vin_lookup_started','vin_lookup_model_year','checklist_print'])assert.ok(counts.some(r=>r.event===event&&r.count>0),event);
