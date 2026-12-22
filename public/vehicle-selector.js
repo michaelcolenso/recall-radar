@@ -13,5 +13,5 @@
  model.onchange=()=>{++request;reset(year,'Select year');if(model.value)load(year,'/api/vehicles?make='+encodeURIComponent(make.value)+'&model='+encodeURIComponent(model.value),'years');};
  year.onchange=()=>{submit.disabled=!year.value;};
  form.onsubmit=e=>{e.preventDefault();if(make.value&&model.value&&year.value)location.href='/'+make.value+'/'+model.value+'/'+year.value;};
- $('keyword-panel').addEventListener('submit',e=>{const q=$('rr-global-search').value.trim().toUpperCase();if(/^[A-HJ-NPR-Z0-9]{17}$/.test(q)){e.preventDefault();location.href='/vin-lookup?vin='+encodeURIComponent(q);}});
+ $('keyword-panel').addEventListener('submit',e=>{const q=$('rr-global-search').value.trim().toUpperCase();if(/^[A-HJ-NPR-Z0-9]{17}$/.test(q)){e.preventDefault();location.href='/vin-lookup';}});
 })();

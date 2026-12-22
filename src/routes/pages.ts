@@ -1,6 +1,6 @@
 import { normalizeModel } from "../etl/normalize-models";
 import { symptomQuery } from "../lib/symptom-search";
-import { printChecklist } from "../templates/components/print-checklist";
+import { printChecklist, safetyWarnings } from "../templates/components/print-checklist";
 import { dealerPageTemplate } from "../templates/dealer-page";
 import { verifiedTimestamp } from "../lib/freshness";
 import { segmentCompetitors } from "../lib/vehicle-segments";
@@ -68,7 +68,7 @@ pageRoutes.use('*', async (c,next) => {
 
 const CACHE_CONTROL = "public, s-maxage=43200, stale-while-revalidate=86400";
 const HTML_HEADERS = { "content-type": "text/html; charset=utf-8" };
-const PAGE_CACHE_VERSION = "v41";
+const PAGE_CACHE_VERSION = "v42";
 const RECENT_CAMPAIGN_WINDOW_MS = 45 * 86_400_000;
 
 function isRecentCampaignDate(isoDate: string): boolean {
@@ -576,7 +576,7 @@ pageRoutes.get("/privacy", async (c) => {
         googleVerification: c.env.GOOGLE_SITE_VERIFICATION,
         analyticsToken: c.env.CF_ANALYTICS_TOKEN,
         title: "Privacy Policy | Recalled Rides",
-        description: "What Recalled Rides collects (very little), what it never stores (your VIN), and how recall-alert emails are handled.",
+        description: "How Recalled Rides handles VIN lookups and how recall-alert emails are handled.",
         canonical: `${siteUrl}/privacy`,
         ogType: "website",
         ogImage: "/og-image.png",
@@ -627,7 +627,7 @@ pageRoutes.get("/vin-lookup", async (c) => {
         analyticsToken: c.env.CF_ANALYTICS_TOKEN,
         title: "Free VIN Recall Check | Recalled Rides",
         description:
-          "Enter your Vehicle Identification Number (VIN) to check for open safety recalls. Free, instant lookup sourced directly from NHTSA.",
+          "Look up recalls by VIN. Results may cover the entire model year. Confirm outstanding repairs with NHTSA or your manufacturer.",
         canonical: `${siteUrl}/vin-lookup`,
         ogType: "website",
         ogImage: "/og-image.png",
@@ -1139,7 +1139,7 @@ pageRoutes.get("/vin/:vin", async (c) => {
       topSeverity,
       cards,
       affiliateCtaHtml: partner
-        ? vinReportCta({ partner, variant: "vin", vin: normalizedVin })
+        ? vinReportCta({ partner, variant: "vin" })
         : undefined,
       alertSignupHtml: alertSignup({
         make: makeDisplay,
@@ -2251,6 +2251,7 @@ pageRoutes.get("/:makeSlug{[a-z0-9-]+}/:modelSlug{[a-z0-9-]+}/:year{[0-9]+}", as
       const body =
         crumbs +
         yearPageTemplate({
+          warningsHtml: safetyWarnings(recalls.map(r => ({campaign: r.nhtsa_campaign_number, remedy: r.remedy_raw}))),
           make: make.name,
           makeSlug,
           model: model.name,

@@ -35,11 +35,12 @@ export function aboutTemplate(_siteUrl: string, contactEmail?: string): string {
       </ul>
 
       <h2 id="contact" class="rr-heading rr-heading--2" style="margin-top: var(--space-16);">Contact &amp; Data Requests</h2>
-      <p>Need to request email removal, report a data discrepancy, or ask a question about how Recalled Rides works?${email ? ` Email us at <a href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a> or open` : " Open"} a request on our public <a href="https://github.com/michaelcolenso/recall-radar/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a> tracker.</p>
+      <p>For privacy requests, never post your email or VIN publicly. Use the unsubscribe link in your alert email to stop alerts.</p>
+      <p>Have a public data correction?${email ? ` For private requests, email us at <a href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a>. For public corrections, open` : " Open"} a request on our public <a href="https://github.com/michaelcolenso/recall-radar/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a> tracker.</p>
       <p>For urgent vehicle safety questions or to confirm open recalls on a specific VIN, contact your authorized dealer or NHTSA's Vehicle Safety Hotline at <a href="tel:18883274236">1-888-327-4236</a>.</p>
 
       <h2 class="rr-heading rr-heading--2" style="margin-top: var(--space-16);">Legal Notice</h2>
-      <p>Recalled Rides is an independent site and is not affiliated with NHTSA or any vehicle manufacturer. Safety recalls are legally required to be repaired free of charge by authorized dealerships, regardless of warranty status.</p>
+      <p>Recalled Rides is an independent site and is not affiliated with NHTSA or any vehicle manufacturer. Most recall repairs are free. Ask an authorized dealer to confirm coverage for your VIN.</p>
     </section>
   `;
 }

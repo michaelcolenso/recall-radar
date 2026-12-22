@@ -137,7 +137,7 @@ export function layout({
         clearTimeout(timer);
         activeIndex=-1;
         var q=input.value.trim();
-        if(q.length<2){results.hidden=true;results.innerHTML="";return}
+        if(q.length<2||/^[a-z0-9]{17}$/i.test(q)){results.hidden=true;results.innerHTML="";return}
         timer=setTimeout(function(){
           fetch("/api/search?q="+encodeURIComponent(q))
             .then(function(r){return r.json()})

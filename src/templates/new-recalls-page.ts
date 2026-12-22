@@ -170,7 +170,7 @@ export function newRecallsPageTemplate({ recalls, severity, page, totalPages, to
   return `
     <section class="rr-section-header">
       <h1 class="rr-section-header__title">New Recalls</h1>
-      <p class="rr-section-header__body">Most recently reported NHTSA safety recalls — ${countLabel}. Repairs are always free at authorized dealers.</p>
+      <p class="rr-section-header__body">Most recently reported NHTSA safety recalls — ${countLabel}. Most recall repairs are free. Ask an authorized dealer to confirm coverage for your VIN.</p>
     </section>
 
     ${announcedHtml}

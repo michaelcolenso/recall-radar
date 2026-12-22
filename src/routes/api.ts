@@ -1,5 +1,5 @@
 import { fetchRecallsByVin, parseRecallResults, type NhtsaRecall, type DecodedVin } from "../lib/nhtsa-client";
-import { printChecklist } from "../templates/components/print-checklist";
+import { printChecklist, safetyWarnings } from "../templates/components/print-checklist";
 import { repairTemporalSummaries } from "../etl/temporal-summaries";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -388,12 +388,15 @@ apiRoutes.post("/admin/alerts/digest", async (c) => {
   return c.json({ ok: true, workflowId: instance.id, dryRun: body.dryRun === true });
 });
 
-// GET /api/vin-lookup — Public VIN recall lookup (proxies NHTSA)
-apiRoutes.get("/vin-lookup", async (c) => {
+// Retain GET for existing API consumers. The website submits form bodies.
+apiRoutes.on(["GET", "POST"], "/vin-lookup", async (c) => {
   c.header("Cache-Control", "private, no-store");
   c.header("X-Robots-Tag", "noindex, nofollow");
 
-  const vin = (c.req.query("vin") || "").trim().toUpperCase();
+  const input = c.req.method === "POST"
+    ? (await c.req.parseBody().catch(() => ({vin: ""}))).vin
+    : c.req.query("vin");
+  const vin = typeof input === "string" ? input.trim().toUpperCase() : "";
   if (!vin || vin.length !== 17) {
     return c.json({ error: "Invalid VIN. Please provide a 17-character VIN." }, 400);
   }
@@ -420,7 +423,7 @@ apiRoutes.get("/vin-lookup", async (c) => {
   }
   const recalls=rows.map(r=>({campaign:r.NHTSACampaignNumber,component:r.Component,summary:r.Summary,consequence:r.Consequence,remedy:r.Remedy,date:r.ReportReceivedDate}));
   const label=vehicle ? `${vehicle.year} ${vehicle.make} ${vehicle.model} — VIN ${vin}` : `VIN ${vin}`;
-  return c.json({vin,scope,vehicle,officialVinUrl,recalls,count:recalls.length,checklistHtml:printChecklist(label,recalls.map(r=>({campaign:r.campaign,component:r.component||"Unspecified",remedy:r.remedy||""})))});
+  return c.json({vin,scope,vehicle,officialVinUrl,recalls,warningsHtml:safetyWarnings(recalls),count:recalls.length,checklistHtml:printChecklist(label,recalls.map(r=>({campaign:r.campaign,component:r.component||"Unspecified",remedy:r.remedy||""})))});
 
 });
 

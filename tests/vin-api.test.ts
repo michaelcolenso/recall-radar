@@ -17,3 +17,13 @@ test('a successful VIN-specific response is distinguishable from model-year fall
  const original=globalThis.fetch;globalThis.fetch=async()=>Response.json({Count:0,results:[]});
  try{const r=await app.request(path);const d=await r.json();assert.equal(d.scope,'vin');assert.equal(d.count,0);}finally{globalThis.fetch=original;}
 });
+test('VIN form accepts POST without a query and prevents caching',async()=>{
+ const original=globalThis.fetch;
+ globalThis.fetch=async()=>Response.json({Count:0,results:[]});
+ try {
+  const r=await app.request('/api/vin-lookup',{method:'POST',body:new URLSearchParams({vin:'1FA6P8TH2F5410015'})});
+  assert.equal(r.status,200);
+  assert.match(r.headers.get('cache-control')||'',/no-store/);
+  assert.equal((await r.json()).scope,'vin');
+ } finally {globalThis.fetch=original;}
+});
