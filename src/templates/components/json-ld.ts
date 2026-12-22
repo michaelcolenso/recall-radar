@@ -47,7 +47,7 @@ export function faqPageJsonLd(
       name: `What is the overall risk grade for the ${recalls[0]?.year ?? ""} ${recalls[0]?.make ?? ""} ${recalls[0]?.model ?? ""}?`,
       acceptedAnswer: {
         "@type": "Answer",
-        text: `The ${recalls[0]?.year ?? ""} ${recalls[0]?.make ?? ""} ${recalls[0]?.model ?? ""} has a risk grade of ${riskGrade}. This grade is calculated from ${recallCount ?? recalls.length} NHTSA safety recalls, weighted by severity, recency, and temporal decay. Grades range from A+ (excellent) to F (avoid).`,
+        text: `The ${recalls[0]?.year ?? ""} ${recalls[0]?.make ?? ""} ${recalls[0]?.model ?? ""} has a risk grade of ${riskGrade}. Recalled Rides assesses ${recallCount ?? recalls.length} NHTSA filings by severity, age and number of campaigns. This independent grade cannot establish whether an individual vehicle has outstanding repairs or is safe to drive.`,
       },
     });
   }

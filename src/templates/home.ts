@@ -19,6 +19,7 @@ interface PopularModelSummary {
 
 interface LatestRecallSummary {
   nhtsa_campaign_number: string;
+  model_years?: number;
   component: string;
   severity_level: string;
   report_received_date: string | null;
@@ -111,16 +112,16 @@ export function homeTemplate(
 
     <section class="rr-section-header" style="margin-bottom: var(--space-16);">
       <h2 class="rr-section-header__title">Your Car's Recall History in Plain English</h2>
-      <p class="rr-section-header__body">We track every NHTSA safety recall across ${stats.makes.toLocaleString()} vehicle manufacturers — ${stats.recalls.toLocaleString()} recalls covering ${stats.vehicles.toLocaleString()} vehicles. Instead of government jargon, you get clear explanations of what went wrong, what the risk is, and exactly how to get it fixed — for free.</p>
+      <p class="rr-section-header__body">We count each NHTSA passenger-vehicle campaign once, even when it covers several makes, models or years. A model-year record represents one make, model and year with a recall on file.</p>
     </section>
 
     <section class="rr-stats">
       <div class="rr-stats__item">
-        <div class="rr-stats__label">TOTAL RECALLS</div>
+        <div class="rr-stats__label">UNIQUE CAMPAIGNS</div>
         <div class="rr-stats__value">${stats.recalls.toLocaleString()}</div>
       </div>
       <div class="rr-stats__item">
-        <div class="rr-stats__label">VEHICLES COVERED</div>
+        <div class="rr-stats__label">MODEL-YEAR RECORDS</div>
         <div class="rr-stats__value">${stats.vehicles.toLocaleString()}</div>
       </div>
       <div class="rr-stats__item">
@@ -141,10 +142,10 @@ export function homeTemplate(
         ${latestRecalls.map((r) => {
     const compName = r.component.split(":")[0].trim();
     return `
-        <a href="/${r.make_slug}/${r.model_slug}/${r.year}" class="rr-card rr-card--model" aria-label="${escapeHtml(r.make_name)} ${escapeHtml(r.model_name)} ${r.year}: ${escapeHtml(compName)}">
+        <a href="/recall/${encodeURIComponent(r.nhtsa_campaign_number)}" class="rr-card rr-card--model" aria-label="${escapeHtml(r.make_name)} ${escapeHtml(r.model_name)} ${r.year}: ${escapeHtml(compName)}">
           <div class="rr-card__content">
             <div class="rr-card__title">${escapeHtml(String(r.year))} ${escapeHtml(r.make_name)} ${escapeHtml(r.model_name)}</div>
-            <div class="rr-card__meta">${escapeHtml(compName)}${r.report_received_date ? ` · <time datetime="${escapeHtml(r.report_received_date)}">${escapeHtml(r.report_received_date)}</time>` : ""}</div>
+            <div class="rr-card__meta">${escapeHtml(compName)}${(r.model_years ?? 1) > 1 ? ` · ${r.model_years} model-year records` : ""}${r.report_received_date ? ` · <time datetime="${escapeHtml(r.report_received_date)}">${escapeHtml(r.report_received_date)}</time>` : ""}</div>
           </div>
         </a>`;
   }).join("")}

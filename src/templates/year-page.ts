@@ -90,6 +90,13 @@ export function yearPageTemplate({ make, makeSlug, model, modelSlug, year, recal
           </span>
         ` : ""}
       </div>
+      ${riskGrade && recallCount > 0 ? `
+        <details class="rr-section-header__body">
+          <summary>How Recalled Rides calculated this grade</summary>
+          <p>${escapeHtml(recallGradeTooltip(recallCount, criticalCount, highCount))}</p>
+          <p>${riskScore != null ? `Score: ${riskScore}/100. ` : ""}Higher scores reflect a more serious recall history. This is our assessment of the model year. NHTSA does not assign this grade. It cannot tell you whether a particular vehicle is safe to drive.</p>
+          <a href="/about#risk-grades">See grading rules and example</a>
+        </details>` : ""}
       ${recallCount > 0 ? `
         <p class="rr-section-header__body">Most recall repairs are free. Ask an authorized dealer to confirm coverage for your VIN.</p>
       ` : ""}

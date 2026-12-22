@@ -117,57 +117,9 @@ export function layout({
     </div>
   </footer>
 
-  <script>
-    (function(){
-      var p=new URLSearchParams(location.search);
-      var q=p.get("q");
-      if(q){
-        var input=document.getElementById("rr-global-search");
-        if(input){input.value=q;input.dispatchEvent(new Event("input",{bubbles:true}))}
-      }
-    })();
-  </script>
-  <script>
-    (function(){
-      var input=document.getElementById("rr-global-search");
-      var results=document.getElementById("rr-global-search-results");
-      if(!input||!results)return;
-      var timer=null,activeIndex=-1;
-      input.addEventListener("input",function(){
-        clearTimeout(timer);
-        activeIndex=-1;
-        var q=input.value.trim();
-        if(q.length<2||/^[a-z0-9]{17}$/i.test(q)){results.hidden=true;results.innerHTML="";return}
-        timer=setTimeout(function(){
-          fetch("/api/search?q="+encodeURIComponent(q))
-            .then(function(r){return r.json()})
-            .then(function(d){
-              if(q!==input.value.trim())return;
-              if(!d.results||!d.results.length){results.hidden=true;results.innerHTML="";return}
-              results.innerHTML=d.results.map(function(r,i){
-                return '<a href="'+r.href+'" data-index="'+i+'"><strong>'+escHtml(r.label)+'</strong> <span class="rr-search-result__sublabel">'+escHtml(r.sublabel)+'</span></a>'
-              }).join("");
-              results.hidden=false
-            })
-            .catch(function(){results.hidden=true})
-        },200)
-      });
-      document.addEventListener("click",function(e){if(!input.contains(e.target)&&!results.contains(e.target)){results.hidden=true;activeIndex=-1}});
-      input.addEventListener("keydown",function(e){
-        var items=results.querySelectorAll("a");
-        if(e.key==="Escape"){results.hidden=true;input.blur();activeIndex=-1;return}
-        if(!items.length||results.hidden)return;
-        if(e.key==="ArrowDown"){e.preventDefault();activeIndex=(activeIndex+1)%items.length;updateActive(items)}
-        else if(e.key==="ArrowUp"){e.preventDefault();activeIndex=(activeIndex-1+items.length)%items.length;updateActive(items)}
-        else if(e.key==="Enter"&&activeIndex>=0&&items[activeIndex]){e.preventDefault();location.href=items[activeIndex].href}
-      });
-      function updateActive(items){items.forEach(function(item,i){item.classList.toggle("rr-search-result--active",i===activeIndex)})}
-      function escHtml(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
-    })();
-  </script>
-  <script>
+  ${body.includes("rr-share-btn") ? `<script>
     document.addEventListener("click",function(e){var b=e.target.closest(".rr-share-btn");if(!b)return;var u=b.getAttribute("data-share-url");if(!u)return;var a=u;if(!/^https?:/.test(u))a=location.origin+u;var showToast=function(msg){var t=document.getElementById("rr-toast");if(!t)return;t.textContent=msg;t.classList.add("is-visible");setTimeout(function(){t.classList.remove("is-visible")},2200)};if(navigator.share){navigator.share({url:a}).then(function(){showToast("Shared successfully")}).catch(function(){})}else{navigator.clipboard.writeText(a).then(function(){b.setAttribute("data-shared","1");var icon=b.querySelector("svg");if(icon){var orig=icon.innerHTML;icon.innerHTML='<path d="M4 8l3 3 5-6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>';setTimeout(function(){b.removeAttribute("data-shared");icon.innerHTML=orig},1500)}showToast("Link copied to clipboard")})}});
-  </script>
+  </script>` : ""}
   <script>
     (function(){
       var mc = document.modelContext || navigator.modelContext;
