@@ -29,6 +29,7 @@ interface YearPageOptions {
   riskScore: number | null;
   cards: string;
   buyerCardHtml?: string;
+  warningsHtml?: string;
   checklistHtml?: string;
   leadGen: string;
   /** Recall-alert email signup card — rendered on every year page. */
@@ -37,7 +38,7 @@ interface YearPageOptions {
   components?: ComponentLink[];
 }
 
-export function yearPageTemplate({ make, makeSlug, model, modelSlug, year, recallCount, topSeverity, criticalCount = 0, highCount = 0, riskGrade, riskScore, cards, buyerCardHtml, checklistHtml, leadGen, alertSignupHtml, relatedYears, components }: YearPageOptions): string {
+export function yearPageTemplate({ make, makeSlug, model, modelSlug, year, recallCount, topSeverity, criticalCount = 0, highCount = 0, riskGrade, riskScore, cards, buyerCardHtml, warningsHtml, checklistHtml, leadGen, alertSignupHtml, relatedYears, components }: YearPageOptions): string {
   const componentHtml = components && components.length > 0
     ? `
       <section style="margin-top: var(--space-20);">
@@ -78,6 +79,7 @@ export function yearPageTemplate({ make, makeSlug, model, modelSlug, year, recal
     <section class="rr-section-header">
       ${makeLogoImg(makeSlug, make, "rr-make-logo rr-make-logo--hero")}
       <h1 class="rr-section-header__title">${escapeHtml(year)} ${escapeHtml(make)} ${escapeHtml(model)}</h1>
+      ${warningsHtml ?? ""}
       <div class="rr-meta-bar">
         <span class="rr-meta-bar__count">${recallCount} recall${recallCount !== 1 ? "s" : ""}</span>
         ${riskBadgeHtml}
@@ -89,7 +91,7 @@ export function yearPageTemplate({ make, makeSlug, model, modelSlug, year, recal
         ` : ""}
       </div>
       ${recallCount > 0 ? `
-        <p class="rr-section-header__body">All recalls are free to repair at your local dealership. Contact your dealer to schedule service.</p>
+        <p class="rr-section-header__body">Most recall repairs are free. Ask an authorized dealer to confirm coverage for your VIN.</p>
       ` : ""}
     </section>
 

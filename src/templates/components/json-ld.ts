@@ -58,7 +58,7 @@ export function faqPageJsonLd(
       name: `How many safety recalls does the ${recalls[0]?.year ?? ""} ${recalls[0]?.make ?? ""} ${recalls[0]?.model ?? ""} have?`,
       acceptedAnswer: {
         "@type": "Answer",
-        text: `The ${recalls[0]?.year ?? ""} ${recalls[0]?.make ?? ""} ${recalls[0]?.model ?? ""} has ${recallCount} known safety recall${recallCount !== 1 ? "s" : ""} on record. All recalls are repaired free of charge at authorized dealerships.`,
+        text: `The ${recalls[0]?.year ?? ""} ${recalls[0]?.make ?? ""} ${recalls[0]?.model ?? ""} has ${recallCount} known safety recall${recallCount !== 1 ? "s" : ""} on record. Most recall repairs are free. Ask an authorized dealer to confirm coverage for your VIN.`,
       },
     });
   }
@@ -338,7 +338,7 @@ export function modelOverviewFaqEntries({
       question: `How many recalls does the ${vehicle} have?`,
       answer:
         totalRecalls > 0
-          ? `The ${vehicle} has ${totalRecalls} known NHTSA safety recall${totalRecalls !== 1 ? "s" : ""} across ${recallYearCount} model year${recallYearCount !== 1 ? "s" : ""} (${recallYearRange})${topComponent ? `, most commonly involving ${topComponent.toLowerCase()}` : ""}. All recalls are repaired free of charge at authorized dealerships.`
+          ? `The ${vehicle} has ${totalRecalls} known NHTSA safety recall${totalRecalls !== 1 ? "s" : ""} across ${recallYearCount} model year${recallYearCount !== 1 ? "s" : ""} (${recallYearRange})${topComponent ? `, most commonly involving ${topComponent.toLowerCase()}` : ""}. Most recall repairs are free. Ask an authorized dealer to confirm coverage for your VIN.`
           : `The ${vehicle} has no NHTSA safety recalls on record across ${yearCount} tracked model year${yearCount !== 1 ? "s" : ""} (${yearRange}). If this model was sold before 2000 or discontinued earlier, those years aren't reflected here.`,
     },
     {

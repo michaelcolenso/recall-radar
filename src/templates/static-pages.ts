@@ -12,8 +12,8 @@ export function privacyPageTemplate(siteUrl: string): string {
       <h2>The short version</h2>
       <p>Recalled Rides is a free vehicle-recall lookup site. You can use every page without creating an account or giving us any personal information. The data we collect is described below.</p>
 
-      <h2>1. VIN lookups — not stored or cached</h2>
-      <p>When you check a VIN, the number is passed directly to the U.S. National Highway Traffic Safety Administration (NHTSA) API to fetch recall results. We do not log, cache, index, store, or share your VIN, and VIN lookups are not tied to you in any way.</p>
+      <h2>1. VIN lookups</h2>
+      <p>We send your VIN to NHTSA to retrieve recalls or decode your vehicle and search by model year. Lookup responses are marked no-store. Use the VIN form instead of putting a VIN in a search query or URL, which may appear in browser history or server logs.</p>
 
       <h2>2. Recall alert subscriptions</h2>
       <p>If you sign up for recall alerts, we store your email address, the vehicle you subscribed to, and a hashed (irreversible) fingerprint of your IP address used only to prevent abuse of the signup form. We use your email address exclusively to:</p>
@@ -24,13 +24,13 @@ export function privacyPageTemplate(siteUrl: string): string {
       <p>We never sell, rent, or share subscriber emails. Every email includes a one-click unsubscribe link, honored immediately. Unconfirmed signups are deleted after 7 days. Emails are delivered through <a href="https://resend.com" rel="noopener" target="_blank">Resend</a>, our email service provider, which processes the address solely to deliver our messages. The signup form is protected by Cloudflare Turnstile, which may process technical browser signals to distinguish humans from bots.</p>
 
       <h2>3. Partner link clicks</h2>
-      <p>Some pages contain clearly labeled partner links to vehicle-history-report providers (see our <a href="/disclosure">affiliate disclosure</a>). When you click one, we record which partner was clicked, the page it was clicked on, and — for VIN pages — the first 8 characters of the VIN (which identify the vehicle line, not your specific vehicle). No name, email, IP address, or full VIN is stored with click records.</p>
+      <p>Some pages contain clearly labeled partner links to vehicle-history-report providers (see our <a href="/disclosure">affiliate disclosure</a>). When you click one, we record which partner was clicked, the page it was clicked on, and, for legacy partner links containing a VIN, its first 8 characters. No name, email, IP address, or full VIN is stored with click records.</p>
 
       <h2>Analytics &amp; cookies</h2>
       <p>We count page views, completed vehicle searches, VIN lookup attempts and results, dealer clicks and recall-checklist print attempts in daily totals by page type. These counters store no VIN, search text, URL, IP address, email, cookie, visitor ID or browser fingerprint. Counts are events rather than unique people or confirmed repairs. We honor browser Do Not Track and Global Privacy Control signals. Cloudflare Web Analytics may also be used when configured; it does not use cookies or track you across sites. Recalled Rides sets no advertising or tracking cookies of its own. If we display ads in the future, the ad network's own policies will apply and this page will be updated first.</p>
 
       <h2>Data requests &amp; deletion</h2>
-      <p>To unsubscribe, use the link in any alert email — it works instantly. To have your email address removed entirely from our records, or for any other privacy question, contact us via the <a href="/about#contact">About page</a>.</p>
+      <p>To unsubscribe, use the link in any alert email — it works instantly. To have your email address removed entirely from our records, or for any other privacy question, use the private email address on the <a href="/about#contact">About page</a> if available. Never post personal details on GitHub.</p>
 
       <h2>Changes</h2>
       <p>If this policy changes, the new version will be posted at <a href="${siteUrl}/privacy">${siteUrl}/privacy</a> with an updated date.</p>
@@ -52,7 +52,7 @@ export function disclosurePageTemplate(affiliatePartnersEnv: string | undefined)
     </section>
 
     <section class="rr-prose" style="max-width: 720px; margin-bottom: var(--space-16);">
-      <p>Recalled Rides is free to use. All recall data comes from the U.S. National Highway Traffic Safety Administration (NHTSA) and always will be free — recall repairs themselves are free at franchised dealers by federal law, and we will never charge you or take a cut for telling you that.</p>
+      <p>Recalled Rides is free to use. All recall data comes from the U.S. National Highway Traffic Safety Administration (NHTSA) and always will be free — most recall repairs are free for eligible vehicles, and we will never charge you or take a cut for telling you that.</p>
 
       <p>To keep the site running, we may add clearly labeled <strong>partner links</strong> to third-party vehicle-history-report services. If you click one of these links and make a purchase, we may earn a commission <strong>at no additional cost to you</strong>. This is the disclosure required by the U.S. Federal Trade Commission's Endorsement Guides (16&nbsp;CFR&nbsp;Part&nbsp;255).</p>
 

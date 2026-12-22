@@ -100,7 +100,7 @@ export function componentPageTemplate({
         ` : ""}
       </div>
       ${recallCount > 0 ? `
-        <p class="rr-section-header__body">All recalls are free to repair at your local dealership. Contact your dealer to schedule service for ${escapeHtml(component)} issues.</p>
+        <p class="rr-section-header__body">Most recall repairs are free. Ask your dealer to confirm coverage for ${escapeHtml(component)} issues.</p>
       ` : ""}
       <p style="margin-top: var(--space-4);">
         <a href="/${makeSlug}/${modelSlug}/${year}" class="rr-back-link">

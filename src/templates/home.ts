@@ -102,7 +102,7 @@ export function homeTemplate(
     <section class="rr-hero">
       <span class="rr-hero__marker" aria-hidden="true">SAFETY RECALL DATABASE</span>
       <h1 class="rr-hero__title">Is your car under a safety recall?</h1>
-      <p class="rr-hero__subtitle">Check instantly — enter a make, model, or year. All data sourced from NHTSA. Repairs are always free.</p>
+      <p class="rr-hero__subtitle">Check instantly — enter a make, model, or year. All data sourced from NHTSA. Most recall repairs are free. Ask an authorized dealer to confirm coverage for your VIN.</p>
       <div class="rr-hero__actions">
         ${vehicleSelector(makes)}
         <a href="#makes" class="rr-hero__cta">Browse All Makes ↓</a>
